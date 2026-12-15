@@ -21,8 +21,11 @@
     <legend>Details</legend>
     <div class="grid">
       <label>Name {{ form.name }} {{ form.name.errors }}</label>
-      <label>Cuisine {{ form.cuisine_name }} {{ form.cuisine_name.errors }}</label>
-      <datalist id="cuisine-options">{% for c in cuisines %}<option value="{{ c }}">{% endfor %}</datalist>
+      <div class="wide cuisine-field">
+        <label>Cuisines {{ form.cuisine_names }} {{ form.cuisine_names.errors }}</label>
+        {% if cuisines %}<div class="chips" id="cuisine-chips" aria-label="Your cuisines, click to add or remove">{% for c in cuisines %}<button type="button" class="chip">{{ c }}</button>{% endfor %}</div>{% endif %}
+        <p class="small muted">{{ form.cuisine_names.help_text }}{% if cuisines %}, or click the ones you've used before.{% endif %}</p>
+      </div>
       <label>Price range {{ form.price_range }} {{ form.price_range.errors }}</label>
       <label>Recommended by {{ form.recommended_by }} {{ form.recommended_by.errors }}</label>
     </div>

@@ -50,7 +50,7 @@
 
   function matches(r, f) {
     if (f.city && r.city !== f.city) return false;
-    if (f.cuisine && r.cuisine !== f.cuisine) return false;
+    if (f.cuisine && !r.cuisines.includes(f.cuisine)) return false;
     if (f.status === "tried" && !r.tried) return false;
     if (f.status === "to-try" && r.tried) return false;
     if (f.price && (r.priceLevel === null || r.priceLevel > Number(f.price))) return false;
@@ -58,7 +58,7 @@
       if (f[key] && (r[key] === null || r[key] < Number(f[key]))) return false;
     }
     if (f.q) {
-      const haystack = fold([r.name, r.address, r.city, r.cuisine, r.notes, r.recommendedBy].join(" "));
+      const haystack = fold([r.name, r.address, r.city, r.cuisines.join(" "), r.notes, r.recommendedBy].join(" "));
       if (!fold(f.q).split(/\s+/).every((word) => haystack.includes(word))) return false;
     }
     return true;
@@ -121,7 +121,7 @@
     const link = mapsLink(r);
     return el("div", { className: "popup" }, [
       el("strong", { text: r.name }),
-      el("div", { className: "muted small", text: [r.cuisine, r.price].filter(Boolean).join(" · ") }),
+      el("div", { className: "muted small", text: [r.cuisines.join(", "), r.price].filter(Boolean).join(" · ") }),
       el("div", { className: "popup-rating", text: r.overall !== null ? stars(r.overall) + " " + r.overall.toFixed(1) : "To try" }),
       el("a", { href: "#r-" + r.id, className: "small", text: "Details" }),
       link ? el("span", { text: " · " }) : null,
@@ -161,7 +161,7 @@
 
   function card(r) {
     const link = mapsLink(r);
-    const meta = [r.cuisine, r.price, r.city].filter(Boolean).join(" · ");
+    const meta = [r.cuisines.join(", "), r.price, r.city].filter(Boolean).join(" · ");
     const details = el("div", { className: "card-details" }, [
       r.tried
         ? el("div", { className: "rating-grid" }, [

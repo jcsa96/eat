@@ -53,7 +53,7 @@ class ManageViewTests(TestCase):
             reverse("manage:add"),
             {
                 "name": "Coque",
-                "cuisine_name": "Spanish",
+                "cuisine_names": "Spanish, Fine dining",
                 "price_range": "4",
                 "city": "Madrid",
                 "quality_rating": "5",
@@ -64,18 +64,28 @@ class ManageViewTests(TestCase):
         )
         self.assertRedirects(response, reverse("manage:list"))
         r = Restaurant.objects.get(name="Coque")
-        self.assertEqual(r.cuisine.name, "Spanish")
+        self.assertEqual(sorted(r.cuisine_names), ["Fine dining", "Spanish"])
         self.assertEqual(r.overall_rating, Decimal("4.33"))
 
-        # Re-rate on the rating page; existing cuisine is reused case-insensitively.
+        # The edit page shows the cuisines as a list, and suggests known ones.
+        page = self.client.get(reverse("manage:rate", args=[r.pk]))
+        self.assertContains(page, 'value="Fine dining, Spanish"')
+        self.assertContains(page, '<button type="button" class="chip">Spanish</button>', html=True)
+
+        # Re-rate; cuisines are matched case-insensitively and duplicates dropped.
         response = self.client.post(
             reverse("manage:rate", args=[r.pk]),
-            {"name": "Coque", "cuisine_name": "spanish", "quality_rating": "4", "price_rating": "", "service_rating": ""},
+            {"name": "Coque", "cuisine_names": "spanish; SPANISH, Tapas", "quality_rating": "4", "price_rating": "", "service_rating": ""},
         )
         self.assertEqual(response.status_code, 302)
         r.refresh_from_db()
         self.assertEqual(r.overall_rating, Decimal("4.00"))
-        self.assertEqual(Cuisine.objects.count(), 1)
+        self.assertEqual(sorted(r.cuisine_names), ["Spanish", "Tapas"])
+        self.assertEqual(Cuisine.objects.count(), 3)
+
+        # Clearing the field removes all cuisines.
+        self.client.post(reverse("manage:rate", args=[r.pk]), {"name": "Coque", "cuisine_names": ""})
+        self.assertEqual(r.cuisine_names, [])
 
     def test_rating_page_shows_saved_link(self):
         self.client.login(username="jc", password="pw")
@@ -156,17 +166,20 @@ class ImportTests(TestCase):
 class PublicPageTests(TestCase):
     def test_sends_restaurants_and_filter_options(self):
         spanish = Cuisine.objects.create(name="Spanish")
-        Restaurant.objects.create(
-            name="Coque", city="Madrid", cuisine=spanish, price_range="4",
+        bbq = Cuisine.objects.create(name="BBQ")
+        coque = Restaurant.objects.create(
+            name="Coque", city="Madrid", price_range="4",
             latitude=Decimal("40.430686"), longitude=Decimal("-3.690514"),
             quality_rating=5, price_rating=3, service_rating=5, notes="<b>Book ahead</b>",
         )
+        coque.cuisines.set([spanish, bbq])
         Restaurant.objects.create(name="Disfrutar", city="Barcelona")
         response = self.client.get(reverse("home"))
         self.assertEqual(response.context["cities"], ["Barcelona", "Madrid"])
-        self.assertEqual(response.context["cuisines"], ["Spanish"])
+        self.assertEqual(response.context["cuisines"], ["BBQ", "Spanish"])
         coque = next(r for r in response.context["restaurants_data"] if r["name"] == "Coque")
         self.assertEqual(coque["overall"], 4.33)
+        self.assertEqual(sorted(coque["cuisines"]), ["BBQ", "Spanish"])
         self.assertEqual(coque["price"], "€€€€")
         self.assertEqual(coque["priceLevel"], 4)
         self.assertEqual(coque["lat"], 40.430686)

@@ -10,15 +10,22 @@ class CuisineAdmin(admin.ModelAdmin):
 
 @admin.register(Restaurant)
 class RestaurantAdmin(admin.ModelAdmin):
-    list_display = ["name", "city", "cuisine", "price_range", "tried", "overall_rating", "recommended_by"]
-    list_filter = ["tried", "city", "cuisine", "price_range"]
+    list_display = ["name", "city", "cuisine_list", "price_range", "tried", "overall_rating", "recommended_by"]
+    list_filter = ["tried", "city", "cuisines", "price_range"]
     search_fields = ["name", "address", "city", "notes", "recommended_by"]
-    autocomplete_fields = ["cuisine"]
+    autocomplete_fields = ["cuisines"]
     readonly_fields = ["overall_rating", "created_at", "updated_at"]
     fieldsets = [
-        (None, {"fields": ["name", "cuisine", "price_range", "recommended_by"]}),
+        (None, {"fields": ["name", "cuisines", "price_range", "recommended_by"]}),
         ("Location", {"fields": ["google_maps_url", "address", "city", "latitude", "longitude"]}),
         ("Ratings", {"fields": ["tried", "quality_rating", "price_rating", "service_rating", "overall_rating"]}),
         ("Notes", {"fields": ["notes"]}),
         ("History", {"fields": ["created_at", "updated_at"], "classes": ["collapse"]}),
     ]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("cuisines")
+
+    @admin.display(description="Cuisines")
+    def cuisine_list(self, obj):
+        return ", ".join(obj.cuisine_names)

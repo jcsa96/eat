@@ -37,6 +37,36 @@
     });
   }
 
+  // Cuisine chips: click to add or remove a cuisine in the comma-separated field.
+  const cuisineInput = document.getElementById("id_cuisine_names");
+  const chips = document.getElementById("cuisine-chips");
+  if (cuisineInput && chips) {
+    const current = () => cuisineInput.value.split(/[,;/]/).map((s) => s.trim()).filter(Boolean);
+    const sync = () => {
+      const names = current().map((n) => n.toLowerCase());
+      for (const chip of chips.querySelectorAll(".chip")) {
+        const on = names.includes(chip.textContent.toLowerCase());
+        chip.classList.toggle("on", on);
+        chip.setAttribute("aria-pressed", String(on));
+      }
+    };
+    chips.addEventListener("click", (event) => {
+      const chip = event.target.closest(".chip");
+      if (!chip) return;
+      const name = chip.textContent;
+      let names = current();
+      if (names.some((n) => n.toLowerCase() === name.toLowerCase())) {
+        names = names.filter((n) => n.toLowerCase() !== name.toLowerCase());
+      } else {
+        names.push(name);
+      }
+      cuisineInput.value = names.join(", ");
+      sync();
+    });
+    cuisineInput.addEventListener("input", sync);
+    sync();
+  }
+
   // Rating a place means you've been there.
   const tried = document.getElementById("id_tried");
   if (tried) {

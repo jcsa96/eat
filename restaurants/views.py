@@ -31,7 +31,7 @@ def _public_data(restaurant):
     return {
         "id": restaurant.pk,
         "name": restaurant.name,
-        "cuisine": restaurant.cuisine.name if restaurant.cuisine else "",
+        "cuisines": restaurant.cuisine_names,
         "price": restaurant.get_price_range_display() if restaurant.price_range else "",
         "priceLevel": int(restaurant.price_range) if restaurant.price_range else None,
         "address": restaurant.address,
@@ -50,10 +50,10 @@ def _public_data(restaurant):
 
 
 def home(request):
-    restaurants = Restaurant.objects.select_related("cuisine").order_by("name")
+    restaurants = Restaurant.objects.prefetch_related("cuisines").order_by("name")
     data = [_public_data(r) for r in restaurants]
     cities = sorted({r["city"] for r in data if r["city"]}, key=str.casefold)
-    cuisines = sorted({r["cuisine"] for r in data if r["cuisine"]}, key=str.casefold)
+    cuisines = sorted({name for r in data for name in r["cuisines"]}, key=str.casefold)
     return render(
         request,
         "restaurants/home.html",
@@ -74,7 +74,7 @@ def home(request):
 
 @staff_required
 def manage_list(request):
-    restaurants = Restaurant.objects.select_related("cuisine")
+    restaurants = Restaurant.objects.prefetch_related("cuisines")
     status = request.GET.get("status")
     if status == "to-try":
         restaurants = restaurants.filter(tried=False)

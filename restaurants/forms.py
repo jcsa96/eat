@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 
 from .models import Cuisine, Restaurant
@@ -22,12 +24,13 @@ class StarRatingField(forms.TypedChoiceField):
 
 
 class RestaurantForm(forms.ModelForm):
-    # Typed as free text with suggestions, so a new cuisine can be added on the fly.
-    cuisine_name = forms.CharField(
-        label="Cuisine",
-        max_length=60,
+    # Typed as a comma-separated list, so new cuisines can be added on the fly.
+    cuisine_names = forms.CharField(
+        label="Cuisines",
+        max_length=500,
         required=False,
-        widget=forms.TextInput(attrs={"list": "cuisine-options", "autocomplete": "off"}),
+        help_text="Separate with commas, e.g. American, BBQ",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "placeholder": "e.g. American, BBQ"}),
     )
     quality_rating = StarRatingField(label="Quality")
     price_rating = StarRatingField(label="Value for money")
@@ -38,7 +41,7 @@ class RestaurantForm(forms.ModelForm):
         fields = [
             "google_maps_url",
             "name",
-            "cuisine_name",
+            "cuisine_names",
             "price_range",
             "address",
             "city",
@@ -60,20 +63,42 @@ class RestaurantForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.instance.pk and self.instance.cuisine:
-            self.initial.setdefault("cuisine_name", self.instance.cuisine.name)
+        if self.instance.pk:
+            self.initial.setdefault("cuisine_names", ", ".join(self.instance.cuisine_names))
 
-    def clean_cuisine_name(self):
-        return " ".join(self.cleaned_data["cuisine_name"].split())
+    def clean_cuisine_names(self):
+        names = []
+        for part in re.split(r"[,;/]", self.cleaned_data["cuisine_names"]):
+            name = " ".join(part.split())
+            if not name:
+                continue
+            if len(name) > 60:
+                raise forms.ValidationError(f"“{name[:20]}…” is too long; keep each cuisine under 60 characters.")
+            if name.casefold() not in {n.casefold() for n in names}:
+                names.append(name)
+        return names
 
     def save(self, commit=True):
-        name = self.cleaned_data.get("cuisine_name")
-        if name:
-            cuisine = Cuisine.objects.filter(name__iexact=name).first()
-            self.instance.cuisine = cuisine or Cuisine.objects.create(name=name)
+        restaurant = super().save(commit=commit)
+
+        def save_cuisines():
+            cuisines = []
+            for name in self.cleaned_data.get("cuisine_names", []):
+                cuisine = Cuisine.objects.filter(name__iexact=name).first()
+                cuisines.append(cuisine or Cuisine.objects.create(name=name))
+            restaurant.cuisines.set(cuisines)
+
+        if commit:
+            save_cuisines()
         else:
-            self.instance.cuisine = None
-        return super().save(commit=commit)
+            previous = self.save_m2m
+
+            def save_m2m():
+                previous()
+                save_cuisines()
+
+            self.save_m2m = save_m2m
+        return restaurant
 
 
 class ImportForm(forms.Form):

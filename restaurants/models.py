@@ -25,9 +25,9 @@ class Restaurant(models.Model):
         LUXURY = "4", "€€€€"
 
     name = models.CharField(max_length=200)
-    cuisine = models.ForeignKey(
-        Cuisine, on_delete=models.SET_NULL, null=True, blank=True, related_name="restaurants"
-    )
+    # Works like tags: a place can be both "American" and "BBQ", and the public
+    # filter for either one shows it.
+    cuisines = models.ManyToManyField(Cuisine, blank=True, related_name="restaurants")
     price_range = models.CharField(max_length=1, choices=PriceRange.choices, blank=True)
 
     # Location
@@ -83,6 +83,10 @@ class Restaurant(models.Model):
         if update_fields is not None:
             kwargs["update_fields"] = {*update_fields, "overall_rating", "tried"}
         super().save(*args, **kwargs)
+
+    @property
+    def cuisine_names(self):
+        return [c.name for c in self.cuisines.all()]
 
     @property
     def has_location(self):

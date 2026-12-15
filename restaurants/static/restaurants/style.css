@@ -49,6 +49,11 @@ legend { font-weight: 700; padding: 0; margin-bottom: .5rem; }
 .lookup-row button { white-space: nowrap; }
 #lookup-status.ok { color: var(--ok); } #lookup-status.fail { color: var(--danger); }
 
+.cuisine-field label { margin-bottom: .4rem; }
+.cuisine-field p { margin: .25rem 0 .75rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chip { padding: .2rem .65rem; border-radius: 99px; font-size: .85rem; background: #f5f5f4; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .ratings { display: grid; gap: .5rem; margin: .5rem 0; }
 .ratings > div { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .rating-label { min-width: 9rem; font-weight: 500; }
