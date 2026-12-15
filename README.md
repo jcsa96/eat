@@ -73,12 +73,15 @@ Run the tests with `DJANGO_DEBUG=1 python manage.py test`.
 
 ## Deployment (step 3)
 
-Every push to `main` runs the tests on GitHub Actions and, if they pass,
-publishes a Docker image to `ghcr.io/jcsa96/eat` (for Intel/AMD and ARM
-servers). The server runs that image with Docker Compose behind Nginx.
+The server keeps a git clone of this repository in `/opt/eat`, pulled with a
+read-only deploy key, and builds the Docker image itself with
+`docker compose up -d --build`. The app runs behind Nginx, with the SQLite
+database in `/opt/eat/data`.
 
-Follow [docs/DEPLOY.md](docs/DEPLOY.md) for the one-time server setup. The
-files it uses are in [`deploy/`](deploy/).
+Follow [docs/DEPLOY.md](docs/DEPLOY.md) for the one-time server setup.
+
+GitHub Actions runs the tests and checks that the Docker image still builds on
+every push and pull request.
 
 ## Still to come
 

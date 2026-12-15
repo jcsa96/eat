@@ -5,3 +5,4 @@ venv/
 data/
 staticfiles/
 .env
+compose.override.yaml

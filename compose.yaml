@@ -1,0 +1,19 @@
+# Runs the Eat app on the VPS. The server keeps a git clone of this repository
+# in /opt/eat and builds the image from it; see docs/DEPLOY.md.
+#
+# Not in git (both are in .gitignore, so `git pull` never touches them):
+#   .env   settings and secret key (copy deploy/env.example)
+#   data/  the SQLite database
+name: eat
+
+services:
+  web:
+    build: .
+    image: eat:local
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data
+    # Only reachable from the server itself; Nginx forwards public traffic here.
+    ports:
+      - "127.0.0.1:8010:8000"

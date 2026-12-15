@@ -9,3 +9,5 @@ staticfiles
 .env
 deploy
 docs
+compose.yaml
+*.md

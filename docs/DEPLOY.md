@@ -6,14 +6,15 @@ already running on the server. It takes about 20 minutes.
 How it fits together:
 
 ```
-browser ──HTTPS──> Nginx (on the server, port 443)
-                     └──> Docker container "eat-web-1" on 127.0.0.1:8010
-                            └── /opt/eat/data/db.sqlite3  (your restaurants)
+GitHub (jcsa96/eat) ──git pull, read-only deploy key──> /opt/eat on the server
+                                                          │  docker compose build
+browser ──HTTPS──> Nginx (port 443) ──> container "eat-web-1" on 127.0.0.1:8010
+                                          └── /opt/eat/data/db.sqlite3  (your restaurants)
 ```
 
-GitHub Actions runs the tests and builds a Docker image on every push to
-`main`, and publishes it as `ghcr.io/jcsa96/eat`. The server only downloads
-that image; it never needs the source code.
+The server keeps a git clone of the repository and builds the Docker image
+from it. It reaches GitHub with an SSH **deploy key**: a key that can read
+this one repository and nothing else.
 
 In the commands below, replace `eat.example.es` with your real subdomain.
 Lines starting with `$` run on the **server** unless they say otherwise.
@@ -31,68 +32,70 @@ At your DNS provider, add an `A` record:
 If the server has IPv6, add an `AAAA` record too. Check it has spread with
 `dig +short eat.example.es` (from any computer); it should print the server's IP.
 
-## 2. Check the image was built
+## 2. Create the deploy key
 
-Open the repository's **Actions** tab on GitHub. The latest "Test and build
-image" run on `main` should be green. The image then appears under
-**Packages** on your GitHub profile.
-
-## 3. Let the server download the private image
-
-The image is private, so the server needs a read-only token:
-
-1. On GitHub go to **Settings → Developer settings → Personal access tokens →
-   Tokens (classic) → Generate new token (classic)**.
-2. Name it `eat VPS`, pick an expiry, tick only **`read:packages`**, and
-   generate it.
-3. On the server:
-
-   ```bash
-   $ echo "PASTE_THE_TOKEN" | docker login ghcr.io -u jcsa96 --password-stdin
-   ```
-
-   It should say `Login Succeeded`. Docker stores this, so it's a one-off.
-
-## 4. Install the app
+On the server, as the user that will run the app (the one in the `docker`
+group):
 
 ```bash
-$ sudo mkdir -p /opt/eat/data
-$ sudo chown -R $USER /opt/eat
-$ sudo chown 1000:1000 /opt/eat/data      # the app runs as user 1000 inside the container
-$ cd /opt/eat
+$ ssh-keygen -t ed25519 -f ~/.ssh/eat_deploy -N "" -C "eat VPS deploy key"
+$ cat >> ~/.ssh/config <<'EOF'
+
+Host github-eat
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/eat_deploy
+    IdentitiesOnly yes
+EOF
+$ chmod 600 ~/.ssh/config
+$ cat ~/.ssh/eat_deploy.pub
 ```
 
-Copy `deploy/compose.yaml` and `deploy/env.example` from this repository into
-`/opt/eat`. From a computer with the repository checked out:
+Copy the line that `cat` prints (it starts with `ssh-ed25519`). On GitHub open
+**jcsa96/eat → Settings → Deploy keys → Add deploy key**, give it the title
+`eat VPS`, paste the line, leave **Allow write access unticked**, and save.
+
+Check it works:
 
 ```bash
-# on your computer
-scp deploy/compose.yaml deploy/env.example YOUR_USER@YOUR_SERVER:/opt/eat/
+$ ssh -T github-eat
 ```
 
-(Or create the two files on the server with `nano` and paste their contents.)
+It should answer `Hi jcsa96/eat! You've successfully authenticated…`. (Type
+`yes` if it asks whether to trust github.com.)
 
-Then on the server create the settings file:
+The `github-eat` name makes git use this key for this repository only, so it
+doesn't clash with any other GitHub key on the server.
+
+## 3. Clone and configure
 
 ```bash
+$ sudo mkdir -p /opt/eat && sudo chown $USER /opt/eat
+$ git clone github-eat:jcsa96/eat.git /opt/eat
 $ cd /opt/eat
-$ cp env.example .env
+$ mkdir data && sudo chown 1000:1000 data    # the app runs as user 1000 inside the container
+```
+
+Create the settings file:
+
+```bash
+$ cp deploy/env.example .env
 $ python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # copy the output
 $ nano .env      # paste it as DJANGO_SECRET_KEY, and set your real subdomain in the other lines
 $ chmod 600 .env
 ```
 
-Port `8010` must be free. Check with `ss -ltn | grep 8010`; if something
-prints, change `8010` in `compose.yaml` (and later in the Nginx file) to
-another free port.
+`.env` and `data/` are in `.gitignore`, so `git pull` never touches them.
 
-Start it:
+Port `8010` must be free. Check with `ss -ltn | grep 8010`; if something
+prints, see "Using a different port" at the end.
+
+## 4. Build and start
 
 ```bash
-$ docker compose pull
-$ docker compose up -d
-$ docker compose ps              # after ~20 s STATUS should say "healthy"
-$ curl http://127.0.0.1:8010/healthz/     # prints: ok
+$ docker compose up -d --build        # the first build takes a minute or two
+$ docker compose ps                   # after ~20 s STATUS should say "healthy"
+$ curl http://127.0.0.1:8010/healthz/ # prints: ok
 ```
 
 Create your login (only you need one; friends just browse):
@@ -104,7 +107,7 @@ $ docker compose exec web python manage.py createsuperuser
 ## 5. Add the Nginx site
 
 ```bash
-$ sudo cp /path/to/nginx-eat.conf /etc/nginx/sites-available/eat    # deploy/nginx-eat.conf from the repo
+$ sudo cp /opt/eat/deploy/nginx-eat.conf /etc/nginx/sites-available/eat
 $ sudo sed -i 's/eat.example.es/eat.YOURDOMAIN.es/' /etc/nginx/sites-available/eat
 $ sudo ln -s /etc/nginx/sites-available/eat /etc/nginx/sites-enabled/eat
 $ sudo nginx -t && sudo systemctl reload nginx
@@ -135,27 +138,43 @@ log in and start importing.
 ## If your Nginx runs in a Docker container
 
 Then `127.0.0.1:8010` points at the Nginx container itself, not the server.
-Instead, put both containers on a shared network:
+Put both containers on a shared network instead. Don't edit `compose.yaml`
+(that would conflict with `git pull`); create `/opt/eat/compose.override.yaml`,
+which Docker Compose reads automatically and git ignores:
 
-1. In `compose.yaml`, remove the `ports:` lines and add:
+```yaml
+services:
+  web:
+    ports: !reset []
+    networks: [proxy]
 
-   ```yaml
-       networks: [proxy]
+networks:
+  proxy:
+    external: true
+    name: YOUR_NGINX_NETWORK   # see: docker network ls
+```
 
-   networks:
-     proxy:
-       external: true
-       name: YOUR_NGINX_NETWORK   # see: docker network ls
-   ```
+Then use `proxy_pass http://eat-web-1:8000;` in the Nginx config, and get the
+certificate the same way you did for your other sites.
 
-2. In the Nginx config use `proxy_pass http://eat-web-1:8000;`.
-3. Get the certificate the same way you did for your other sites.
+## Using a different port
+
+Create `/opt/eat/compose.override.yaml`:
+
+```yaml
+services:
+  web:
+    ports: !override
+      - "127.0.0.1:8020:8000"
+```
+
+and change `8010` to `8020` in the Nginx file.
 
 ## Day-to-day
 
 | Task | Command (in `/opt/eat`) |
 | --- | --- |
-| Update to the newest version now | `docker compose pull && docker compose up -d` |
+| Update to the newest version now | `git pull && docker compose up -d --build` |
 | See the logs | `docker compose logs -f --tail 100` |
 | Restart | `docker compose restart` |
 | Back up the database | `cp data/db.sqlite3 ~/eat-backup-$(date +%F).sqlite3` |
