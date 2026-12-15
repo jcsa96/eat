@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Private · Eat{% endblock %}
+{% block content %}
+<section class="card narrow private">
+  <h1>This site is private</h1>
+  {% if reason == "expired" %}
+    <p>This invite link has expired or was cancelled. Ask the person who sent it to you for a new one.</p>
+  {% elif reason == "full" %}
+    <p>This invite link has already been opened on as many devices as it allows. Ask the person who sent it to you for a new link.</p>
+  {% else %}
+    <p>You need a personal invite link to see it. If someone sent you one, open it on this device.</p>
+  {% endif %}
+  <p class="small muted">Own this site? <a href="{% url 'login' %}">Log in</a>.</p>
+</section>
+{% endblock %}

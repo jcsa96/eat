@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Cuisine, Restaurant
+from .models import Cuisine, Invite, Restaurant
 
 
 @admin.register(Cuisine)
@@ -29,3 +29,9 @@ class RestaurantAdmin(admin.ModelAdmin):
     @admin.display(description="Cuisines")
     def cuisine_list(self, obj):
         return ", ".join(obj.cuisine_names)
+
+
+@admin.register(Invite)
+class InviteAdmin(admin.ModelAdmin):
+    list_display = ["name", "devices_used", "max_devices", "expires_at", "revoked", "last_used_at"]
+    readonly_fields = ["token", "devices_used", "last_used_at", "created_at"]

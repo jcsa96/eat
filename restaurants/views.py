@@ -1,14 +1,16 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
+from django.db.models import F
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from . import maps
-from .forms import ImportForm, RestaurantForm
-from .models import Cuisine, Restaurant
+from . import access, maps
+from .forms import ImportForm, InviteForm, RestaurantForm
+from .models import Cuisine, Invite, Restaurant
 
-staff_required = user_passes_test(lambda user: user.is_active and user.is_staff)
+staff_required = user_passes_test(access.is_owner)
 
 
 # --------------------------------------------------------------------------
@@ -20,6 +22,27 @@ def healthz(request):
     """Used by Docker to check the app is up. Touches the database too."""
     Restaurant.objects.exists()
     return HttpResponse("ok", content_type="text/plain")
+
+
+def robots_txt(request):
+    return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")
+
+
+def invite(request, token):
+    """Opening a personal invite link unlocks the site on this device."""
+    invite = Invite.objects.filter(token=token).first()
+    if invite is None or not invite.is_active:
+        return access.private_page(request, "expired")
+    if request.session.get(access.SESSION_KEY) == invite.pk:
+        return redirect("home")
+    if not invite.has_free_device:
+        return access.private_page(request, "full")
+
+    Invite.objects.filter(pk=invite.pk).update(devices_used=F("devices_used") + 1, last_used_at=timezone.now())
+    request.session.cycle_key()
+    request.session[access.SESSION_KEY] = invite.pk
+    request.session.set_expiry(access.INVITE_SESSION_AGE)
+    return redirect("home")
 
 
 def _public_data(restaurant):
@@ -187,3 +210,43 @@ def manage_import_one(request):
     return JsonResponse(
         {"ok": True, "status": "created", "message": str(restaurant), "id": restaurant.pk}
     )
+
+
+# --------------------------------------------------------------------------
+# Invites (owner only)
+# --------------------------------------------------------------------------
+
+
+@staff_required
+def manage_invites(request):
+    form = InviteForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        invite = form.save()
+        messages.success(request, f"Invite for {invite.name} created. Copy the link below and send it to them.")
+        return redirect(f"{request.path}#invite-{invite.pk}")
+    invites = [
+        {"invite": i, "url": request.build_absolute_uri(i.get_absolute_url())} for i in Invite.objects.all()
+    ]
+    return render(request, "restaurants/manage/invites.html", {"form": form, "invites": invites})
+
+
+@staff_required
+@require_POST
+def manage_invite_action(request, pk, action):
+    invite = get_object_or_404(Invite, pk=pk)
+    if action == "cancel":
+        invite.revoked = True
+        invite.save(update_fields=["revoked"])
+        messages.success(request, f"{invite.name}'s link no longer works, on any device.")
+    elif action == "restore":
+        invite.revoked = False
+        invite.save(update_fields=["revoked"])
+        messages.success(request, f"{invite.name}'s link works again.")
+    elif action == "reset":
+        invite.devices_used = 0
+        invite.save(update_fields=["devices_used"])
+        messages.success(request, f"{invite.name}'s link can be opened on {invite.max_devices} new devices.")
+    elif action == "delete":
+        invite.delete()
+        messages.success(request, f"Deleted {invite.name}'s invite.")
+    return redirect("manage:invites")

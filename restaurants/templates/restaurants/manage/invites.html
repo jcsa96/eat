@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Invites · Eat{% endblock %}
+{% block content %}
+<h1>Invites</h1>
+<p class="muted">The site is private. Each friend gets their own link; opening it unlocks the site on that device for a year. Cancel a link and it stops working everywhere straight away.</p>
+
+<form method="post" class="card invite-form">
+  {% csrf_token %}
+  <div class="grid">
+    <label>{{ form.name.label }} {{ form.name }} {{ form.name.errors }}</label>
+    <label>{{ form.max_devices.label }} {{ form.max_devices }} {{ form.max_devices.errors }}</label>
+    <label>{{ form.expires_in.label }} {{ form.expires_in }}</label>
+  </div>
+  <p class="small muted">{{ form.max_devices.help_text }}</p>
+  <button class="primary">Create invite link</button>
+</form>
+
+<table class="list invites">
+  <thead><tr><th>For</th><th>Link</th><th>Devices</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for row in invites %}{% with i=row.invite %}
+    <tr id="invite-{{ i.pk }}"{% if not i.is_active %} class="inactive"{% endif %}>
+      <td><strong>{{ i.name }}</strong><div class="small muted">created {{ i.created_at|date:"j M Y" }}</div></td>
+      <td>
+        <div class="copy-row">
+          <input type="text" readonly value="{{ row.url }}" class="invite-url" aria-label="Invite link for {{ i.name }}">
+          <button type="button" class="small copy-button">Copy</button>
+        </div>
+      </td>
+      <td>{{ i.devices_used }} of {{ i.max_devices }}</td>
+      <td>{% if i.last_used_at %}{{ i.last_used_at|timesince }} ago{% else %}<span class="muted">never</span>{% endif %}</td>
+      <td>
+        {% if i.revoked %}<span class="badge">Cancelled</span>
+        {% elif i.is_expired %}<span class="badge">Expired</span>
+        {% elif not i.has_free_device %}<span class="badge badge-tried">All devices used</span>
+        {% else %}<span class="badge badge-ok">Active</span>{% endif %}
+        {% if i.expires_at and not i.is_expired %}<div class="small muted">until {{ i.expires_at|date:"j M Y" }}</div>{% endif %}
+      </td>
+      <td><div class="invite-actions">
+        {% if i.revoked %}
+          <form method="post" action="{% url 'manage:invite_action' i.pk 'restore' %}">{% csrf_token %}<button class="small">Restore</button></form>
+          <form method="post" action="{% url 'manage:invite_action' i.pk 'delete' %}">{% csrf_token %}<button class="small danger-outline">Delete</button></form>
+        {% else %}
+          {% if i.devices_used %}<form method="post" action="{% url 'manage:invite_action' i.pk 'reset' %}" title="Lets the link be opened on new devices; devices already in keep working.">{% csrf_token %}<button class="small">Allow new devices</button></form>{% endif %}
+          <form method="post" action="{% url 'manage:invite_action' i.pk 'cancel' %}">{% csrf_token %}<button class="small danger-outline">Cancel link</button></form>
+        {% endif %}
+      </div></td>
+    </tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="6" class="muted">No invites yet. Until you create one, only you can see the site.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+{% block scripts %}<script src="{% static 'restaurants/manage.js' %}"></script>{% endblock %}

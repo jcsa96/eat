@@ -125,6 +125,15 @@ button.small { padding: .4rem .7rem; font-size: .875rem; }
 .rating-row .num { font-variant-numeric: tabular-nums; min-width: 1.8rem; text-align: right; }
 .score .star-bar, .popup-rating .star-bar { font-size: .9rem; }
 .badge-tried { background: #e7e5e4; color: var(--muted); }
+.badge-ok { background: #dcfce7; color: #166534; }
+.invite-form { margin-bottom: 1rem; }
+.invite-form .grid { grid-template-columns: 2fr 1fr 1fr; }
+.copy-row { display: flex; gap: .4rem; align-items: center; }
+.copy-row input { margin: 0; font-size: .8rem; min-width: 14rem; }
+.invite-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.invite-actions form { margin: 0; }
+tr.inactive td { opacity: .6; }
+.private { text-align: center; }
 .empty { padding: 1rem; text-align: center; }
 
 .pin { background: none; border: 0; }

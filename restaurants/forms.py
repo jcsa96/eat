@@ -2,7 +2,11 @@ import re
 
 from django import forms
 
-from .models import Cuisine, Restaurant
+from datetime import timedelta
+
+from django.utils import timezone
+
+from .models import Cuisine, Invite, Restaurant
 
 class StarRatingWidget(forms.NumberInput):
     """A number box (0-5, one decimal) with a clickable half-star picker next to it."""
@@ -107,3 +111,20 @@ class ImportForm(forms.Form):
     recommended_by = forms.CharField(
         label="Recommended by (optional, applies to all)", max_length=100, required=False
     )
+
+
+class InviteForm(forms.ModelForm):
+    EXPIRY_CHOICES = [("", "Never"), ("7", "In 1 week"), ("30", "In 1 month"), ("90", "In 3 months"), ("365", "In 1 year")]
+
+    expires_in = forms.ChoiceField(label="Link stops working", choices=EXPIRY_CHOICES, required=False)
+
+    class Meta:
+        model = Invite
+        fields = ["name", "max_devices"]
+        labels = {"name": "Who it's for", "max_devices": "Devices"}
+        widgets = {"name": forms.TextInput(attrs={"placeholder": "e.g. Ana"})}
+
+    def save(self, commit=True):
+        days = self.cleaned_data.get("expires_in")
+        self.instance.expires_at = timezone.now() + timedelta(days=int(days)) if days else None
+        return super().save(commit=commit)

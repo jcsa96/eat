@@ -12,4 +12,6 @@ urlpatterns = [
     path("lookup/", views.manage_lookup, name="lookup"),
     path("import/", views.manage_import, name="import"),
     path("import/one/", views.manage_import_one, name="import_one"),
+    path("invites/", views.manage_invites, name="invites"),
+    path("invites/<int:pk>/<str:action>/", views.manage_invite_action, name="invite_action"),
 ]

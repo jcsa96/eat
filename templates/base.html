@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}Eat{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'restaurants/style.css' %}">
   {% block head %}{% endblock %}
@@ -15,9 +16,8 @@
         <a href="{% url 'manage:list' %}">Manage</a>
         <a href="{% url 'manage:add' %}">Add</a>
         <a href="{% url 'manage:import' %}">Import</a>
+        <a href="{% url 'manage:invites' %}">Invites</a>
         <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="link">Log out</button></form>
-      {% else %}
-        <a href="{% url 'login' %}">Log in</a>
       {% endif %}
     </nav>
   </header>

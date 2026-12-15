@@ -1,8 +1,10 @@
+import secrets
 from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 # Ratings go from 0 to 5 with one decimal, like Google Maps (e.g. 4.3).
 RATING_VALIDATORS = [MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("5"))]
@@ -92,3 +94,44 @@ class Restaurant(models.Model):
     @property
     def has_location(self):
         return self.latitude is not None and self.longitude is not None
+
+
+def _new_invite_token():
+    return secrets.token_urlsafe(16)
+
+
+class Invite(models.Model):
+    """A personal link that unlocks the site on a friend's devices."""
+
+    name = models.CharField("who it's for", max_length=100)
+    token = models.CharField(max_length=40, unique=True, default=_new_invite_token, editable=False)
+    max_devices = models.PositiveSmallIntegerField(
+        default=3, validators=[MinValueValidator(1), MaxValueValidator(20)],
+        help_text="How many phones or computers can open the site with this link.",
+    )
+    devices_used = models.PositiveSmallIntegerField(default=0, editable=False)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    revoked = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse("invite", args=[self.token])
+
+    @property
+    def is_expired(self):
+        return self.expires_at is not None and self.expires_at <= timezone.now()
+
+    @property
+    def is_active(self):
+        return not self.revoked and not self.is_expired
+
+    @property
+    def has_free_device(self):
+        return self.devices_used < self.max_devices

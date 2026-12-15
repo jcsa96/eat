@@ -44,10 +44,13 @@ class ManageViewTests(TestCase):
         self.client.login(username="friend", password="pw")
         self.assertEqual(self.client.get(reverse("manage:add")).status_code, 302)
 
-    def test_public_home_is_open(self):
+    def test_home_is_private_but_open_to_owner(self):
         Restaurant.objects.create(name="Casa Lucio", city="Madrid")
         response = self.client.get(reverse("home"))
-        self.assertContains(response, "Casa Lucio")
+        self.assertContains(response, "This site is private", status_code=403)
+        self.assertNotContains(response, "Casa Lucio", status_code=403)
+        self.client.login(username="jc", password="pw")
+        self.assertContains(self.client.get(reverse("home")), "Casa Lucio")
 
 
     def test_add_and_rate(self):
@@ -181,6 +184,10 @@ class ImportTests(TestCase):
 
 
 class PublicPageTests(TestCase):
+    def setUp(self):
+        get_user_model().objects.create_user("jc", password="pw", is_staff=True)
+        self.client.login(username="jc", password="pw")
+
     def test_sends_restaurants_and_filter_options(self):
         spanish = Cuisine.objects.create(name="Spanish")
         bbq = Cuisine.objects.create(name="BBQ")

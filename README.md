@@ -1,11 +1,21 @@
 # Eat
 
-A small Django site listing the restaurants I recommend. Friends can browse it;
-only I can log in to add places and rate them.
+A small Django site listing the restaurants I recommend. It's private: friends
+browse it through personal invite links, and only I can log in to add places
+and rate them.
 
 ## What's here so far
 
-### Public page (step 2)
+### Privacy
+
+Every page needs either the owner's login or a personal invite link
+(`/i/<token>`), created under **Manage → Invites**. Opening a link unlocks the
+site on that device for a year. Each link works on a limited number of devices
+(3 by default), can expire, and can be cancelled, which locks that friend out
+everywhere straight away. Everyone else sees a "this site is private" page.
+Search engines are asked not to index anything (`robots.txt`, `X-Robots-Tag`).
+
+### Browsing page (step 2)
 
 The home page shows every restaurant as a list next to a map
 ([Leaflet](https://leafletjs.com/) with OpenStreetMap tiles, no API key).

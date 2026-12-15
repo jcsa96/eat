@@ -108,6 +108,21 @@
     show(input.value);
   }
 
+  // Invites: copy a link to the clipboard.
+  for (const button of document.querySelectorAll(".copy-button")) {
+    button.addEventListener("click", async () => {
+      const input = button.parentElement.querySelector("input");
+      input.select();
+      try {
+        await navigator.clipboard.writeText(input.value);
+      } catch (error) {
+        document.execCommand("copy");
+      }
+      button.textContent = "Copied";
+      setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    });
+  }
+
   // Bulk import: look up each link in turn.
   const table = document.getElementById("import-table");
   const start = document.getElementById("import-start");
