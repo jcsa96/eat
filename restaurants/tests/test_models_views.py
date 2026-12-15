@@ -45,6 +45,7 @@ class ManageViewTests(TestCase):
         response = self.client.get(reverse("home"))
         self.assertContains(response, "Casa Lucio")
 
+
     def test_add_and_rate(self):
         self.client.login(username="jc", password="pw")
         self.assertContains(self.client.get(reverse("manage:add")), "Fill from link")
@@ -150,3 +151,28 @@ class ImportTests(TestCase):
         response = self.client.post(reverse("manage:import_one"), {"url": "https://maps.app.goo.gl/dead"})
         self.assertEqual(response.json()["status"], "failed")
         self.assertFalse(Restaurant.objects.exists())
+
+
+class PublicPageTests(TestCase):
+    def test_sends_restaurants_and_filter_options(self):
+        spanish = Cuisine.objects.create(name="Spanish")
+        Restaurant.objects.create(
+            name="Coque", city="Madrid", cuisine=spanish, price_range="4",
+            latitude=Decimal("40.430686"), longitude=Decimal("-3.690514"),
+            quality_rating=5, price_rating=3, service_rating=5, notes="<b>Book ahead</b>",
+        )
+        Restaurant.objects.create(name="Disfrutar", city="Barcelona")
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.context["cities"], ["Barcelona", "Madrid"])
+        self.assertEqual(response.context["cuisines"], ["Spanish"])
+        coque = next(r for r in response.context["restaurants_data"] if r["name"] == "Coque")
+        self.assertEqual(coque["overall"], 4.33)
+        self.assertEqual(coque["price"], "€€€€")
+        self.assertEqual(coque["priceLevel"], 4)
+        self.assertEqual(coque["lat"], 40.430686)
+        self.assertTrue(coque["tried"])
+        to_try = next(r for r in response.context["restaurants_data"] if r["name"] == "Disfrutar")
+        self.assertIsNone(to_try["overall"])
+        self.assertFalse(to_try["tried"])
+        # Notes are escaped inside the JSON block, never rendered as HTML.
+        self.assertNotContains(response, "<b>Book ahead</b>")

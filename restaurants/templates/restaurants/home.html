@@ -1,12 +1,68 @@
 {% extends "base.html" %}
+{% load static %}
+{% block title %}Eat · Restaurant recommendations{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block content %}
-<h1>Recommended restaurants</h1>
-<p class="muted">The map and filters are coming in the next version.</p>
-<ul class="plain">
-  {% for r in restaurants %}
-  <li><strong>{{ r.name }}</strong>{% if r.city %} · {{ r.city }}{% endif %}{% if r.cuisine %} · {{ r.cuisine }}{% endif %}
-    · {% if r.overall_rating %}{{ r.overall_rating }} ★{% else %}<span class="badge">To try</span>{% endif %}</li>
-  {% empty %}<li class="muted">No restaurants yet.</li>
-  {% endfor %}
-</ul>
+<div class="explore">
+  <form id="filters" class="filters collapsed" autocomplete="off">
+    <label class="search">Search
+      <input type="search" name="q" placeholder="Name, address, notes…">
+    </label>
+    <button type="button" class="filters-toggle small" aria-expanded="false">Filters</button>
+    <label>City
+      <select name="city"><option value="">All cities</option>{% for c in cities %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+    </label>
+    <label>Cuisine
+      <select name="cuisine"><option value="">All cuisines</option>{% for c in cuisines %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+    </label>
+    <label>Status
+      <select name="status">
+        <option value="">Tried and to try</option>
+        <option value="tried">Tried</option>
+        <option value="to-try">To try</option>
+      </select>
+    </label>
+    <label>Price
+      <select name="price"><option value="">Any price</option>{% for value, label in price_choices %}<option value="{{ value }}">Up to {{ label }}</option>{% endfor %}</select>
+    </label>
+    <label>Overall
+      <select name="overall">{% include "restaurants/_min_stars_options.html" %}</select>
+    </label>
+    <details class="more-filters">
+      <summary>Quality, value and service</summary>
+      <label>Quality <select name="quality">{% include "restaurants/_min_stars_options.html" %}</select></label>
+      <label>Value for money <select name="value">{% include "restaurants/_min_stars_options.html" %}</select></label>
+      <label>Service <select name="service">{% include "restaurants/_min_stars_options.html" %}</select></label>
+    </details>
+    <div class="filter-actions">
+      <label class="sort">Sort
+        <select name="sort">
+          <option value="rating">Best rated</option>
+          <option value="name">Name</option>
+          <option value="recent">Recently added</option>
+        </select>
+      </label>
+      <button type="reset" class="small">Clear filters</button>
+    </div>
+  </form>
+
+  <div class="view-toggle" role="tablist">
+    <button type="button" data-view="list" class="active">List</button>
+    <button type="button" data-view="map">Map</button>
+  </div>
+
+  <div class="explore-body" data-view="list">
+    <section class="results">
+      <p id="result-count" class="muted small" aria-live="polite"></p>
+      <ol id="results" class="results-list"></ol>
+    </section>
+    <div id="map" aria-label="Map of restaurants"></div>
+  </div>
+</div>
+{{ restaurants_data|json_script:"restaurants-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'restaurants/explore.js' %}"></script>
 {% endblock %}

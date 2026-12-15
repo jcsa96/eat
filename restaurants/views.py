@@ -16,10 +16,49 @@ staff_required = user_passes_test(lambda user: user.is_active and user.is_staff)
 # --------------------------------------------------------------------------
 
 
+def _public_data(restaurant):
+    """What the public page needs about one restaurant, as plain JSON values."""
+
+    def number(value):
+        return float(value) if value is not None else None
+
+    return {
+        "id": restaurant.pk,
+        "name": restaurant.name,
+        "cuisine": restaurant.cuisine.name if restaurant.cuisine else "",
+        "price": restaurant.get_price_range_display() if restaurant.price_range else "",
+        "priceLevel": int(restaurant.price_range) if restaurant.price_range else None,
+        "address": restaurant.address,
+        "city": restaurant.city,
+        "lat": number(restaurant.latitude),
+        "lng": number(restaurant.longitude),
+        "mapsUrl": restaurant.google_maps_url,
+        "tried": restaurant.tried,
+        "overall": number(restaurant.overall_rating),
+        "quality": restaurant.quality_rating,
+        "value": restaurant.price_rating,
+        "service": restaurant.service_rating,
+        "notes": restaurant.notes,
+        "recommendedBy": restaurant.recommended_by,
+    }
+
+
 def home(request):
-    # Placeholder until the map and filters arrive in step 2.
-    restaurants = Restaurant.objects.select_related("cuisine").order_by("city", "name")
-    return render(request, "restaurants/home.html", {"restaurants": restaurants})
+    restaurants = Restaurant.objects.select_related("cuisine").order_by("name")
+    data = [_public_data(r) for r in restaurants]
+    cities = sorted({r["city"] for r in data if r["city"]}, key=str.casefold)
+    cuisines = sorted({r["cuisine"] for r in data if r["cuisine"]}, key=str.casefold)
+    return render(
+        request,
+        "restaurants/home.html",
+        {
+            "restaurants_data": data,
+            "cities": cities,
+            "cuisines": cuisines,
+            "price_choices": Restaurant.PriceRange.choices,
+            "count": len(data),
+        },
+    )
 
 
 # --------------------------------------------------------------------------

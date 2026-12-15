@@ -3,7 +3,23 @@
 A small Django site listing the restaurants I recommend. Friends can browse it;
 only I can log in to add places and rate them.
 
-## What's here so far (step 1)
+## What's here so far
+
+### Public page (step 2)
+
+The home page shows every restaurant as a list next to a map
+([Leaflet](https://leafletjs.com/) with OpenStreetMap tiles, no API key).
+
+- Filters: search, city, cuisine, tried / to try, price, and a minimum overall
+  rating. Minimums for quality, value for money and service sit under
+  "Quality, value and service".
+- The filters are kept in the address bar, so a filtered view can be shared,
+  e.g. `/?city=Madrid&overall=4`.
+- Click a restaurant to see its individual ratings, notes and a link to Google
+  Maps. Map pins show the overall rating, or "?" for places still to try.
+- On phones the filters fold away and you switch between List and Map.
+
+### Owner area (step 1)
 
 - **Restaurants** with name, cuisine, price range, address, city, map
   coordinates, Google Maps link, notes, who recommended it, and a
@@ -57,6 +73,5 @@ Run the tests with `DJANGO_DEBUG=1 python manage.py test`.
 
 ## Still to come
 
-2. Public map and filters.
 3. Docker deployment on the VPS behind Nginx.
 4. Automatic updates from GitHub.
