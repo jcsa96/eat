@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ title }} · Eat{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" class="card restaurant-form" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+
+  <fieldset>
+    <legend>Google Maps link</legend>
+    <div class="lookup-row">
+      {{ form.google_maps_url }}
+      <button type="button" id="lookup-button" data-url="{% url 'manage:lookup' %}">Fill from link</button>
+    </div>
+    <p id="lookup-status" class="small muted" aria-live="polite">Paste a link and press "Fill from link" to fill the name and location.</p>
+    {{ form.google_maps_url.errors }}
+  </fieldset>
+
+  <fieldset>
+    <legend>Details</legend>
+    <div class="grid">
+      <label>Name {{ form.name }} {{ form.name.errors }}</label>
+      <label>Cuisine {{ form.cuisine_name }} {{ form.cuisine_name.errors }}</label>
+      <datalist id="cuisine-options">{% for c in cuisines %}<option value="{{ c }}">{% endfor %}</datalist>
+      <label>Price range {{ form.price_range }} {{ form.price_range.errors }}</label>
+      <label>Recommended by {{ form.recommended_by }} {{ form.recommended_by.errors }}</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Location</legend>
+    <div class="grid">
+      <label class="wide">Address {{ form.address }} {{ form.address.errors }}</label>
+      <label>City {{ form.city }} {{ form.city.errors }}</label>
+      <label>Latitude {{ form.latitude }} {{ form.latitude.errors }}</label>
+      <label>Longitude {{ form.longitude }} {{ form.longitude.errors }}</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Ratings</legend>
+    <label class="checkbox">{{ form.tried }} I've been here</label>
+    <div class="ratings">
+      <div><span class="rating-label">Quality</span>{{ form.quality_rating }}</div>
+      <div><span class="rating-label">Value for money</span>{{ form.price_rating }}</div>
+      <div><span class="rating-label">Service</span>{{ form.service_rating }}</div>
+    </div>
+    <p class="small muted">The overall rating is the average of these three{% if restaurant.overall_rating %}, currently <strong>{{ restaurant.overall_rating }} ★</strong>{% endif %}.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Notes</legend>
+    {{ form.notes }}
+  </fieldset>
+
+  <div class="actions">
+    <button class="primary" name="save">Save</button>
+    {% if not restaurant.pk %}<button name="save_and_add">Save and add another</button>{% endif %}
+    {% if restaurant.pk %}<a class="button danger-outline" href="{% url 'manage:delete' restaurant.pk %}">Delete</a>{% endif %}
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'restaurants/manage.js' %}"></script>{% endblock %}

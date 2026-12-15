@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Recommended restaurants</h1>
+<p class="muted">The map and filters are coming in the next version.</p>
+<ul class="plain">
+  {% for r in restaurants %}
+  <li><strong>{{ r.name }}</strong>{% if r.city %} · {{ r.city }}{% endif %}{% if r.cuisine %} · {{ r.cuisine }}{% endif %}
+    · {% if r.overall_rating %}{{ r.overall_rating }} ★{% else %}<span class="badge">To try</span>{% endif %}</li>
+  {% empty %}<li class="muted">No restaurants yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

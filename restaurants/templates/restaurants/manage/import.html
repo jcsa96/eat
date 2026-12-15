@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Import links · Eat{% endblock %}
+{% block content %}
+<h1>Import Google Maps links</h1>
+{% if not links %}
+<form method="post" class="card">
+  {% csrf_token %}
+  <p class="muted">Paste a WhatsApp chat or any text. Every Google Maps link in it becomes a "To try" restaurant with its name and location filled in. You can rate them later.</p>
+  <label>{{ form.text.label }} {{ form.text }} {{ form.text.errors }}</label>
+  <label>{{ form.recommended_by.label }} {{ form.recommended_by }}</label>
+  <button class="primary">Find links</button>
+</form>
+{% else %}
+<div class="card">
+  <p>Found <strong>{{ links|length }}</strong> link{{ links|length|pluralize }}. Each one is looked up in turn, about one per second.</p>
+  <table class="list" id="import-table" data-url="{% url 'manage:import_one' %}" data-recommended-by="{{ form.cleaned_data.recommended_by }}">
+    <thead><tr><th>Link</th><th>Result</th></tr></thead>
+    <tbody>
+    {% for link in links %}
+      <tr data-link="{{ link.url }}" data-exists="{{ link.exists|yesno:'1,0' }}">
+        <td class="small break"><a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.url }}</a></td>
+        <td class="result" data-add-url="{% url 'manage:add' %}?url={{ link.url|urlencode }}">{% if link.exists %}Already in your list{% else %}Waiting…{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% csrf_token %}
+  <div class="actions">
+    <button class="primary" id="import-start">Import</button>
+    <a class="button" href="{% url 'manage:list' %}?status=to-try">See your to-try list</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'restaurants/manage.js' %}"></script>{% endblock %}

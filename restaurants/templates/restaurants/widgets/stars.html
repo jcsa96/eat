@@ -1,0 +1,6 @@
+<div class="stars">{% for group_name, group_choices, group_index in widget.optgroups reversed %}{% for option in group_choices %}{% if option.value != "" %}
+  <input type="radio" name="{{ option.name }}" value="{{ option.value }}" id="{{ option.attrs.id }}"{% if option.selected %} checked{% endif %}>
+  <label for="{{ option.attrs.id }}" title="{{ option.value }} star{{ option.value|pluralize }}">★</label>{% else %}
+  <input type="radio" name="{{ option.name }}" value="" id="{{ option.attrs.id }}" class="stars-clear"{% if option.selected %} checked{% endif %}>
+  <label for="{{ option.attrs.id }}" class="stars-clear-label" title="Not rated">clear</label>{% endif %}{% endfor %}{% endfor %}
+</div>
