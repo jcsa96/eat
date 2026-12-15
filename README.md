@@ -9,10 +9,13 @@ and rate them.
 ### Privacy
 
 Every page needs either the owner's login or a personal invite link
-(`/i/<token>`), created under **Manage → Invites**. Opening a link unlocks the
-site on that device for a year. Each link works on a limited number of devices
-(3 by default), can expire, and can be cancelled, which locks that friend out
-everywhere straight away. Everyone else sees a "this site is private" page.
+(`/i/<token>`), created under **Manage → Invites**. Opening a link shows an
+"Open the list" button; pressing it unlocks the site on that device for a year.
+(The button is there because WhatsApp and other apps open links themselves to
+build previews; those visits never count as devices.) Each link works on a
+limited number of devices (3 by default) and can expire. The Invites page lists
+each device with its browser and IP address; removing a device, or cancelling
+the whole link, locks it out straight away. Everyone else sees a "this site is private" page.
 Search engines are asked not to index anything (`robots.txt`, `X-Robots-Tag`).
 
 ### Browsing page (step 2)

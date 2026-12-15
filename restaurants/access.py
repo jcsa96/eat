@@ -1,20 +1,27 @@
 """Keep the whole site private.
 
 Visitors need either the owner's login or a personal invite link
-(/i/<token>). Opening a valid invite link stores the invite in the browser's
-session for a year; the invite is checked again on every request, so
-cancelling it or letting it expire locks that friend out straight away.
+(/i/<token>). Opening the link shows a page with a button; pressing it lets
+that device in for a year and records it (IP address, browser). The device
+and its invite are checked again on every request, so cancelling the invite,
+letting it expire or removing the device locks it out straight away.
+
+The button matters: WhatsApp and other apps open links themselves to build
+a preview, and those visits must not use up the invite's devices.
 """
 
+import ipaddress
 from datetime import timedelta
 
 from django.shortcuts import render
 from django.utils import timezone
 
-from .models import Invite
+from .models import Invite, InviteDevice
 
-SESSION_KEY = "invite_id"
+DEVICE_SESSION_KEY = "invite_device_id"
+LEGACY_SESSION_KEY = "invite_id"  # sessions created before devices were recorded
 INVITE_SESSION_AGE = timedelta(days=365)
+TOUCH_EVERY = timedelta(hours=1)
 
 # Paths that never need an invite. The owner area has its own login.
 OPEN_PREFIXES = ("/i/", "/accounts/", "/admin/", "/manage/", "/static/", "/healthz/", "/robots.txt")
@@ -24,16 +31,58 @@ def is_owner(user):
     return user.is_authenticated and user.is_active and user.is_staff
 
 
-def current_invite(request):
-    """The valid invite this browser was let in with, or None."""
-    invite_id = request.session.get(SESSION_KEY)
-    if invite_id is None:
-        return None
-    invite = Invite.objects.filter(pk=invite_id).first()
-    if invite is None or not invite.is_active:
-        request.session.pop(SESSION_KEY, None)
-        return None
-    return invite
+def client_ip(request):
+    """The visitor's IP. Nginx passes it in X-Real-IP; the app is only reachable through Nginx."""
+    candidates = [
+        request.headers.get("X-Real-IP", ""),
+        request.headers.get("X-Forwarded-For", "").split(",")[0],
+        request.META.get("REMOTE_ADDR", ""),
+    ]
+    for value in candidates:
+        try:
+            return str(ipaddress.ip_address(value.strip()))
+        except ValueError:
+            continue
+    return None
+
+
+def register_device(request, invite):
+    """Let this browser in with ``invite`` and remember it as one of its devices."""
+    device = InviteDevice.objects.create(
+        invite=invite, ip=client_ip(request), user_agent=request.headers.get("User-Agent", "")[:400]
+    )
+    Invite.objects.filter(pk=invite.pk).update(last_used_at=timezone.now())
+    request.session.cycle_key()
+    request.session.pop(LEGACY_SESSION_KEY, None)
+    request.session[DEVICE_SESSION_KEY] = device.pk
+    request.session.set_expiry(INVITE_SESSION_AGE)
+    return device
+
+
+def forget_device(request):
+    request.session.pop(DEVICE_SESSION_KEY, None)
+    request.session.pop(LEGACY_SESSION_KEY, None)
+
+
+def current_device(request):
+    """The device record this browser was let in with, if it's still valid."""
+    device_id = request.session.get(DEVICE_SESSION_KEY)
+    if device_id is not None:
+        device = InviteDevice.objects.select_related("invite").filter(pk=device_id).first()
+        if device is None or not device.invite.is_active:
+            forget_device(request)
+            return None
+        return device
+
+    # Let in before devices were recorded: record this one now.
+    invite_id = request.session.get(LEGACY_SESSION_KEY)
+    if invite_id is not None:
+        invite = Invite.objects.filter(pk=invite_id).first()
+        if invite is None or not invite.is_active:
+            forget_device(request)
+            return None
+        return register_device(request, invite)
+    return None
 
 
 def private_page(request, reason="", status=403):
@@ -56,10 +105,11 @@ class PrivateSiteMiddleware:
     def allowed(self, request):
         if is_owner(request.user):
             return True
-        invite = current_invite(request)
-        if invite is None:
+        device = current_device(request)
+        if device is None:
             return False
         now = timezone.now()
-        if invite.last_used_at is None or now - invite.last_used_at > timedelta(hours=1):
-            Invite.objects.filter(pk=invite.pk).update(last_used_at=now)
+        if now - device.last_seen_at > TOUCH_EVERY:
+            InviteDevice.objects.filter(pk=device.pk).update(last_seen_at=now, ip=client_ip(request))
+            Invite.objects.filter(pk=device.invite_id).update(last_used_at=now)
         return True

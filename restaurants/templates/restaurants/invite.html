@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Eat{% endblock %}
+{% block content %}
+<section class="card narrow private">
+  <h1>You've been invited</h1>
+  <p>This is a private list of restaurant recommendations. Press the button to open it on this device.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="primary">Open the list</button>
+  </form>
+  <p class="small muted">You'll stay signed in on this device, so you only need to do this once.</p>
+</section>
+{% endblock %}

@@ -3,7 +3,7 @@
 {% block title %}Invites · Eat{% endblock %}
 {% block content %}
 <h1>Invites</h1>
-<p class="muted">The site is private. Each friend gets their own link; opening it unlocks the site on that device for a year. Cancel a link and it stops working everywhere straight away.</p>
+<p class="muted">The site is private. Each friend gets their own link. Opening it and pressing "Open the list" unlocks the site on that device for a year. Link previews in WhatsApp and other apps don't count as devices. Cancel a link and it stops working everywhere straight away.</p>
 
 <form method="post" class="card invite-form">
   {% csrf_token %}
@@ -28,12 +28,27 @@
           <button type="button" class="small copy-button">Copy</button>
         </div>
       </td>
-      <td>{{ i.devices_used }} of {{ i.max_devices }}</td>
+      <td>
+        {% if i.num_devices %}
+        <details class="devices">
+          <summary>{{ i.num_devices }} of {{ i.max_devices }}</summary>
+          <ul>
+          {% for d in i.devices.all %}
+            <li>
+              <span title="{{ d.user_agent }}">{{ d.browser }}</span>
+              <span class="small muted">{{ d.ip|default:"unknown IP" }} · since {{ d.created_at|date:"j M, H:i" }} · seen {{ d.last_seen_at|timesince }} ago</span>
+              <form method="post" action="{% url 'manage:device_remove' d.pk %}">{% csrf_token %}<button class="small link remove-device">Remove</button></form>
+            </li>
+          {% endfor %}
+          </ul>
+        </details>
+        {% else %}0 of {{ i.max_devices }}{% endif %}
+      </td>
       <td>{% if i.last_used_at %}{{ i.last_used_at|timesince }} ago{% else %}<span class="muted">never</span>{% endif %}</td>
       <td>
         {% if i.revoked %}<span class="badge">Cancelled</span>
         {% elif i.is_expired %}<span class="badge">Expired</span>
-        {% elif not i.has_free_device %}<span class="badge badge-tried">All devices used</span>
+        {% elif i.num_devices >= i.max_devices %}<span class="badge badge-tried">All devices used</span>
         {% else %}<span class="badge badge-ok">Active</span>{% endif %}
         {% if i.expires_at and not i.is_expired %}<div class="small muted">until {{ i.expires_at|date:"j M Y" }}</div>{% endif %}
       </td>
@@ -42,7 +57,6 @@
           <form method="post" action="{% url 'manage:invite_action' i.pk 'restore' %}">{% csrf_token %}<button class="small">Restore</button></form>
           <form method="post" action="{% url 'manage:invite_action' i.pk 'delete' %}">{% csrf_token %}<button class="small danger-outline">Delete</button></form>
         {% else %}
-          {% if i.devices_used %}<form method="post" action="{% url 'manage:invite_action' i.pk 'reset' %}" title="Lets the link be opened on new devices; devices already in keep working.">{% csrf_token %}<button class="small">Allow new devices</button></form>{% endif %}
           <form method="post" action="{% url 'manage:invite_action' i.pk 'cancel' %}">{% csrf_token %}<button class="small danger-outline">Cancel link</button></form>
         {% endif %}
       </div></td>

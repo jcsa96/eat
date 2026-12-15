@@ -133,6 +133,11 @@ button.small { padding: .4rem .7rem; font-size: .875rem; }
 .invite-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
 .invite-actions form { margin: 0; }
 tr.inactive td { opacity: .6; }
+.devices summary { cursor: pointer; color: var(--accent); white-space: nowrap; }
+.devices ul { list-style: none; margin: .4rem 0 0; padding: 0; min-width: 16rem; }
+.devices li { padding: .35rem 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: .1rem; }
+.devices li form { margin: 0; }
+.remove-device { color: var(--danger); font-size: .8rem; text-decoration: underline; }
 .private { text-align: center; }
 .empty { padding: 1rem; text-align: center; }
 

@@ -14,4 +14,5 @@ urlpatterns = [
     path("import/one/", views.manage_import_one, name="import_one"),
     path("invites/", views.manage_invites, name="invites"),
     path("invites/<int:pk>/<str:action>/", views.manage_invite_action, name="invite_action"),
+    path("invites/devices/<int:pk>/remove/", views.manage_device_remove, name="device_remove"),
 ]

@@ -109,7 +109,6 @@ class Invite(models.Model):
         default=3, validators=[MinValueValidator(1), MaxValueValidator(20)],
         help_text="How many phones or computers can open the site with this link.",
     )
-    devices_used = models.PositiveSmallIntegerField(default=0, editable=False)
     expires_at = models.DateTimeField(null=True, blank=True)
     revoked = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -133,5 +132,74 @@ class Invite(models.Model):
         return not self.revoked and not self.is_expired
 
     @property
+    def device_count(self):
+        return self.devices.count()
+
+    @property
     def has_free_device(self):
-        return self.devices_used < self.max_devices
+        return self.device_count < self.max_devices
+
+
+class InviteDevice(models.Model):
+    """A phone or computer that was let in with an invite link."""
+
+    invite = models.ForeignKey(Invite, on_delete=models.CASCADE, related_name="devices")
+    ip = models.GenericIPAddressField("IP address", null=True, blank=True)
+    user_agent = models.CharField(max_length=400, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.invite.name}: {self.browser}"
+
+    @property
+    def browser(self):
+        return describe_user_agent(self.user_agent)
+
+
+def describe_user_agent(ua):
+    """A short, human description such as 'iPhone · Safari'."""
+    if not ua:
+        return "Unknown device"
+    low = ua.lower()
+    for marker, label in (
+        ("whatsapp", "WhatsApp link preview"),
+        ("facebookexternalhit", "Facebook/WhatsApp link preview"),
+        ("telegrambot", "Telegram link preview"),
+        ("slackbot", "Slack link preview"),
+        ("twitterbot", "X/Twitter link preview"),
+        ("discordbot", "Discord link preview"),
+        ("bot", "Bot"),
+    ):
+        if marker in low:
+            return label
+    if "iphone" in low:
+        device = "iPhone"
+    elif "ipad" in low:
+        device = "iPad"
+    elif "android" in low:
+        device = "Android"
+    elif "mac os x" in low or "macintosh" in low:
+        device = "Mac"
+    elif "windows" in low:
+        device = "Windows"
+    elif "linux" in low:
+        device = "Linux"
+    else:
+        device = ""
+    if "edg/" in low:
+        browser = "Edge"
+    elif "firefox/" in low or "fxios/" in low:
+        browser = "Firefox"
+    elif "samsungbrowser/" in low:
+        browser = "Samsung Internet"
+    elif "crios/" in low or "chrome/" in low:
+        browser = "Chrome"
+    elif "safari/" in low:
+        browser = "Safari"
+    else:
+        browser = ""
+    return " · ".join(part for part in (device, browser) if part) or "Unknown device"

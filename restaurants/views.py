@@ -1,14 +1,14 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
-from django.db.models import F
+from django.db.models import Count
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
+from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
 from . import access, maps
 from .forms import ImportForm, InviteForm, RestaurantForm
-from .models import Cuisine, Invite, Restaurant
+from .models import Cuisine, Invite, InviteDevice, Restaurant
 
 staff_required = user_passes_test(access.is_owner)
 
@@ -29,20 +29,23 @@ def robots_txt(request):
 
 
 def invite(request, token):
-    """Opening a personal invite link unlocks the site on this device."""
+    """A personal invite link. GET shows a button; pressing it (POST) lets this device in.
+
+    Apps like WhatsApp fetch links to build previews. They only ever GET, so
+    they never use up one of the invite's devices.
+    """
     invite = Invite.objects.filter(token=token).first()
     if invite is None or not invite.is_active:
         return access.private_page(request, "expired")
-    if request.session.get(access.SESSION_KEY) == invite.pk:
+    device = access.current_device(request)
+    if device is not None and device.invite_id == invite.pk:
         return redirect("home")
     if not invite.has_free_device:
         return access.private_page(request, "full")
-
-    Invite.objects.filter(pk=invite.pk).update(devices_used=F("devices_used") + 1, last_used_at=timezone.now())
-    request.session.cycle_key()
-    request.session[access.SESSION_KEY] = invite.pk
-    request.session.set_expiry(access.INVITE_SESSION_AGE)
-    return redirect("home")
+    if request.method == "POST":
+        access.register_device(request, invite)
+        return redirect("home")
+    return render(request, "restaurants/invite.html")
 
 
 def _public_data(restaurant):
@@ -225,7 +228,8 @@ def manage_invites(request):
         messages.success(request, f"Invite for {invite.name} created. Copy the link below and send it to them.")
         return redirect(f"{request.path}#invite-{invite.pk}")
     invites = [
-        {"invite": i, "url": request.build_absolute_uri(i.get_absolute_url())} for i in Invite.objects.all()
+        {"invite": i, "url": request.build_absolute_uri(i.get_absolute_url())}
+        for i in Invite.objects.prefetch_related("devices").annotate(num_devices=Count("devices"))
     ]
     return render(request, "restaurants/manage/invites.html", {"form": form, "invites": invites})
 
@@ -242,11 +246,16 @@ def manage_invite_action(request, pk, action):
         invite.revoked = False
         invite.save(update_fields=["revoked"])
         messages.success(request, f"{invite.name}'s link works again.")
-    elif action == "reset":
-        invite.devices_used = 0
-        invite.save(update_fields=["devices_used"])
-        messages.success(request, f"{invite.name}'s link can be opened on {invite.max_devices} new devices.")
     elif action == "delete":
         invite.delete()
         messages.success(request, f"Deleted {invite.name}'s invite.")
     return redirect("manage:invites")
+
+
+@staff_required
+@require_POST
+def manage_device_remove(request, pk):
+    device = get_object_or_404(InviteDevice.objects.select_related("invite"), pk=pk)
+    device.delete()
+    messages.success(request, f"Removed {device.browser} from {device.invite.name}'s devices.")
+    return redirect(f"{reverse('manage:invites')}#invite-{device.invite_id}")
