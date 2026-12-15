@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
@@ -36,6 +38,19 @@ class CuisineTagsMigrationTests(TransactionTestCase):
         self.assertEqual(names("Smokehouse"), ["American", "BBQ"])
         self.assertEqual(names("Unknown"), [])
         self.assertEqual(sorted(Cuisine.objects.values_list("name", flat=True)), ["American", "BBQ", "Spanish"])
+
+    def test_overall_ratings_are_kept_and_rounded(self):
+        apps = self.migrate([("restaurants", "0002_cuisines_as_tags")])
+        Restaurant = apps.get_model("restaurants", "Restaurant")
+        Restaurant.objects.create(name="A", quality_rating=5, price_rating=4, service_rating=4, overall_rating=Decimal("4.33"))
+        Restaurant.objects.create(name="B")
+
+        apps = self.migrate([("restaurants", "0003_independent_decimal_ratings")])
+        Restaurant = apps.get_model("restaurants", "Restaurant")
+        a = Restaurant.objects.get(name="A")
+        self.assertEqual(a.overall_rating, Decimal("4.3"))
+        self.assertEqual(a.quality_rating, Decimal("5.0"))
+        self.assertIsNone(Restaurant.objects.get(name="B").overall_rating)
 
     def tearDown(self):
         self.migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())

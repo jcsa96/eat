@@ -1,6 +1,7 @@
-<div class="stars">{% for group_name, group_choices, group_index in widget.optgroups reversed %}{% for option in group_choices %}{% if option.value != "" %}
-  <input type="radio" name="{{ option.name }}" value="{{ option.value }}" id="{{ option.attrs.id }}"{% if option.selected %} checked{% endif %}>
-  <label for="{{ option.attrs.id }}" title="{{ option.value }} star{{ option.value|pluralize }}">★</label>{% else %}
-  <input type="radio" name="{{ option.name }}" value="" id="{{ option.attrs.id }}" class="stars-clear"{% if option.selected %} checked{% endif %}>
-  <label for="{{ option.attrs.id }}" class="stars-clear-label" title="Not rated">clear</label>{% endif %}{% endfor %}{% endfor %}
+<div class="star-input">
+  <span class="star-picker" aria-hidden="true" title="Click for half-star steps, or type an exact value">
+    <span class="star-bar"><span class="star-bar-fill" style="width: {% if widget.value %}{% widthratio widget.value 5 100 %}{% else %}0{% endif %}%"></span></span>
+  </span>
+  {% include "django/forms/widgets/input.html" %}
+  <button type="button" class="star-clear link small" aria-label="Clear rating">clear</button>
 </div>

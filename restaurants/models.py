@@ -1,10 +1,17 @@
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 
-STAR_VALIDATORS = [MinValueValidator(1), MaxValueValidator(5)]
+# Ratings go from 0 to 5 with one decimal, like Google Maps (e.g. 4.3).
+RATING_VALIDATORS = [MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("5"))]
+
+
+def rating_field(verbose_name=None):
+    return models.DecimalField(
+        verbose_name, max_digits=2, decimal_places=1, null=True, blank=True, validators=RATING_VALIDATORS
+    )
 
 
 class Cuisine(models.Model):
@@ -37,17 +44,14 @@ class Restaurant(models.Model):
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     google_maps_url = models.URLField("Google Maps URL", max_length=1000, blank=True)
 
-    # Ratings, 1 to 5 stars. Overall is the average of the three and is kept
-    # in the database so the public page can filter and sort on it.
+    # Ratings from 0 to 5. The overall rating is set on its own, not calculated.
     tried = models.BooleanField(
         default=False, help_text="Untick for places that are still on the to-try list."
     )
-    quality_rating = models.PositiveSmallIntegerField(null=True, blank=True, validators=STAR_VALIDATORS)
-    price_rating = models.PositiveSmallIntegerField(
-        "value for money rating", null=True, blank=True, validators=STAR_VALIDATORS
-    )
-    service_rating = models.PositiveSmallIntegerField(null=True, blank=True, validators=STAR_VALIDATORS)
-    overall_rating = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True, editable=False)
+    overall_rating = rating_field()
+    quality_rating = rating_field()
+    price_rating = rating_field("value for money rating")
+    service_rating = rating_field()
 
     notes = models.TextField(blank=True)
     recommended_by = models.CharField(max_length=100, blank=True)
@@ -65,23 +69,20 @@ class Restaurant(models.Model):
         return reverse("manage:rate", args=[self.pk])
 
     @property
-    def individual_ratings(self):
-        return [r for r in (self.quality_rating, self.price_rating, self.service_rating) if r is not None]
-
-    def compute_overall_rating(self):
-        ratings = self.individual_ratings
-        if not ratings:
-            return None
-        average = Decimal(sum(ratings)) / Decimal(len(ratings))
-        return average.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    def ratings(self):
+        return [
+            r
+            for r in (self.overall_rating, self.quality_rating, self.price_rating, self.service_rating)
+            if r is not None
+        ]
 
     def save(self, *args, **kwargs):
-        self.overall_rating = self.compute_overall_rating()
-        if self.individual_ratings:
+        # Any rating means you've been there.
+        if self.ratings:
             self.tried = True
-        update_fields = kwargs.get("update_fields")
-        if update_fields is not None:
-            kwargs["update_fields"] = {*update_fields, "overall_rating", "tried"}
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "tried"}
         super().save(*args, **kwargs)
 
     @property

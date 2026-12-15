@@ -4,23 +4,13 @@ from django import forms
 
 from .models import Cuisine, Restaurant
 
-STAR_CHOICES = [("", "Not rated")] + [(n, "★" * n) for n in range(1, 6)]
+class StarRatingWidget(forms.NumberInput):
+    """A number box (0-5, one decimal) with a clickable half-star picker next to it."""
 
-
-class StarRatingWidget(forms.RadioSelect):
     template_name = "restaurants/widgets/stars.html"
 
-
-class StarRatingField(forms.TypedChoiceField):
-    def __init__(self, **kwargs):
-        super().__init__(
-            choices=STAR_CHOICES,
-            coerce=int,
-            empty_value=None,
-            required=False,
-            widget=StarRatingWidget,
-            **kwargs,
-        )
+    def __init__(self, attrs=None):
+        super().__init__({"min": "0", "max": "5", "step": "0.1", "inputmode": "decimal", **(attrs or {})})
 
 
 class RestaurantForm(forms.ModelForm):
@@ -32,9 +22,6 @@ class RestaurantForm(forms.ModelForm):
         help_text="Separate with commas, e.g. American, BBQ",
         widget=forms.TextInput(attrs={"autocomplete": "off", "placeholder": "e.g. American, BBQ"}),
     )
-    quality_rating = StarRatingField(label="Quality")
-    price_rating = StarRatingField(label="Value for money")
-    service_rating = StarRatingField(label="Service")
 
     class Meta:
         model = Restaurant
@@ -49,6 +36,7 @@ class RestaurantForm(forms.ModelForm):
             "longitude",
             "recommended_by",
             "tried",
+            "overall_rating",
             "quality_rating",
             "price_rating",
             "service_rating",
@@ -59,6 +47,16 @@ class RestaurantForm(forms.ModelForm):
             "latitude": forms.NumberInput(attrs={"step": "any"}),
             "longitude": forms.NumberInput(attrs={"step": "any"}),
             "notes": forms.Textarea(attrs={"rows": 5}),
+            "overall_rating": StarRatingWidget,
+            "quality_rating": StarRatingWidget,
+            "price_rating": StarRatingWidget,
+            "service_rating": StarRatingWidget,
+        }
+        labels = {
+            "overall_rating": "Overall",
+            "quality_rating": "Quality",
+            "price_rating": "Value for money",
+            "service_rating": "Service",
         }
 
     def __init__(self, *args, **kwargs):

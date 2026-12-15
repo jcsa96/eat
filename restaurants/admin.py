@@ -14,11 +14,11 @@ class RestaurantAdmin(admin.ModelAdmin):
     list_filter = ["tried", "city", "cuisines", "price_range"]
     search_fields = ["name", "address", "city", "notes", "recommended_by"]
     autocomplete_fields = ["cuisines"]
-    readonly_fields = ["overall_rating", "created_at", "updated_at"]
+    readonly_fields = ["created_at", "updated_at"]
     fieldsets = [
         (None, {"fields": ["name", "cuisines", "price_range", "recommended_by"]}),
         ("Location", {"fields": ["google_maps_url", "address", "city", "latitude", "longitude"]}),
-        ("Ratings", {"fields": ["tried", "quality_rating", "price_rating", "service_rating", "overall_rating"]}),
+        ("Ratings", {"fields": ["tried", "overall_rating", "quality_rating", "price_rating", "service_rating"]}),
         ("Notes", {"fields": ["notes"]}),
         ("History", {"fields": ["created_at", "updated_at"], "classes": ["collapse"]}),
     ]

@@ -24,12 +24,13 @@ The home page shows every restaurant as a list next to a map
 - **Restaurants** with name, cuisine, price range, address, city, map
   coordinates, Google Maps link, notes, who recommended it, and a
   "to try / tried" status.
-- **Ratings** from 1 to 5 stars for quality, value for money and service. The
-  overall rating is their average and is calculated automatically.
+- **Ratings** from 0 to 5 with one decimal, like Google Maps: an overall
+  rating, set on its own, plus quality, value for money and service. Pick
+  them with half-star steps or type an exact value such as 4.3.
 - **Owner area** at `/manage/` (login required):
   - add or edit a restaurant, with a **Fill from link** button that reads the
     name, address, city and coordinates from a Google Maps link;
-  - a rating page with star pickers;
+  - a rating page with half-star pickers and boxes for exact values;
   - **Import links**: paste a WhatsApp chat (or any text) and every Google Maps
     link in it becomes a "to try" restaurant.
 - Django's admin at `/admin/` as a fallback editor.

@@ -41,9 +41,9 @@ def _public_data(restaurant):
         "mapsUrl": restaurant.google_maps_url,
         "tried": restaurant.tried,
         "overall": number(restaurant.overall_rating),
-        "quality": restaurant.quality_rating,
-        "value": restaurant.price_rating,
-        "service": restaurant.service_rating,
+        "quality": number(restaurant.quality_rating),
+        "value": number(restaurant.price_rating),
+        "service": number(restaurant.service_rating),
         "notes": restaurant.notes,
         "recommendedBy": restaurant.recommended_by,
     }

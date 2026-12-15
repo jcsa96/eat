@@ -10,14 +10,18 @@ from restaurants.models import Cuisine, Restaurant
 
 
 class RestaurantModelTests(TestCase):
-    def test_overall_is_average_of_individual_ratings(self):
+    def test_overall_is_independent_of_other_ratings(self):
         r = Restaurant.objects.create(name="A", quality_rating=5, price_rating=4, service_rating=4)
-        self.assertEqual(r.overall_rating, Decimal("4.33"))
+        self.assertIsNone(r.overall_rating)
         self.assertTrue(r.tried)
+        r.overall_rating = Decimal("3.5")
+        r.save()
+        r.refresh_from_db()
+        self.assertEqual(r.overall_rating, Decimal("3.5"))
 
-    def test_partial_ratings_average_what_is_there(self):
-        r = Restaurant.objects.create(name="A", quality_rating=4)
-        self.assertEqual(r.overall_rating, Decimal("4.00"))
+    def test_overall_alone_marks_as_tried(self):
+        r = Restaurant.objects.create(name="A", overall_rating=Decimal("4.3"))
+        self.assertTrue(r.tried)
 
     def test_no_ratings_means_to_try(self):
         r = Restaurant.objects.create(name="A")
@@ -56,16 +60,19 @@ class ManageViewTests(TestCase):
                 "cuisine_names": "Spanish, Fine dining",
                 "price_range": "4",
                 "city": "Madrid",
+                "overall_rating": "4.7",
                 "quality_rating": "5",
-                "price_rating": "3",
-                "service_rating": "5",
+                "price_rating": "3.5",
+                "service_rating": "4.3",
                 "notes": "Tasting menu",
             },
         )
         self.assertRedirects(response, reverse("manage:list"))
         r = Restaurant.objects.get(name="Coque")
         self.assertEqual(sorted(r.cuisine_names), ["Fine dining", "Spanish"])
-        self.assertEqual(r.overall_rating, Decimal("4.33"))
+        self.assertEqual(r.overall_rating, Decimal("4.7"))
+        self.assertEqual(r.price_rating, Decimal("3.5"))
+        self.assertEqual(r.service_rating, Decimal("4.3"))
 
         # The edit page shows the cuisines as a list, and suggests known ones.
         page = self.client.get(reverse("manage:rate", args=[r.pk]))
@@ -75,11 +82,12 @@ class ManageViewTests(TestCase):
         # Re-rate; cuisines are matched case-insensitively and duplicates dropped.
         response = self.client.post(
             reverse("manage:rate", args=[r.pk]),
-            {"name": "Coque", "cuisine_names": "spanish; SPANISH, Tapas", "quality_rating": "4", "price_rating": "", "service_rating": ""},
+            {"name": "Coque", "cuisine_names": "spanish; SPANISH, Tapas", "overall_rating": "4", "quality_rating": "4", "price_rating": "", "service_rating": ""},
         )
         self.assertEqual(response.status_code, 302)
         r.refresh_from_db()
-        self.assertEqual(r.overall_rating, Decimal("4.00"))
+        self.assertEqual(r.overall_rating, Decimal("4.0"))
+        self.assertIsNone(r.price_rating)
         self.assertEqual(sorted(r.cuisine_names), ["Spanish", "Tapas"])
         self.assertEqual(Cuisine.objects.count(), 3)
 
@@ -98,9 +106,18 @@ class ManageViewTests(TestCase):
 
     def test_rejects_out_of_range_rating(self):
         self.client.login(username="jc", password="pw")
-        response = self.client.post(reverse("manage:add"), {"name": "X", "quality_rating": "7"})
-        self.assertEqual(response.status_code, 200)
+        for bad in ({"quality_rating": "7"}, {"overall_rating": "-1"}, {"service_rating": "4.25"}):
+            response = self.client.post(reverse("manage:add"), {"name": "X", **bad})
+            self.assertEqual(response.status_code, 200, bad)
         self.assertFalse(Restaurant.objects.exists())
+
+    def test_rating_page_has_star_pickers_with_decimal_boxes(self):
+        self.client.login(username="jc", password="pw")
+        r = Restaurant.objects.create(name="Coque", overall_rating=Decimal("4.3"))
+        page = self.client.get(reverse("manage:rate", args=[r.pk]))
+        self.assertContains(page, 'class="star-picker"', count=4)
+        self.assertContains(page, 'name="overall_rating" value="4.3"')
+        self.assertContains(page, 'step="0.1"')
 
     def test_delete(self):
         self.client.login(username="jc", password="pw")
@@ -170,7 +187,8 @@ class PublicPageTests(TestCase):
         coque = Restaurant.objects.create(
             name="Coque", city="Madrid", price_range="4",
             latitude=Decimal("40.430686"), longitude=Decimal("-3.690514"),
-            quality_rating=5, price_rating=3, service_rating=5, notes="<b>Book ahead</b>",
+            overall_rating=Decimal("4.6"), quality_rating=5, price_rating=Decimal("3.5"), service_rating=5,
+            notes="<b>Book ahead</b>",
         )
         coque.cuisines.set([spanish, bbq])
         Restaurant.objects.create(name="Disfrutar", city="Barcelona")
@@ -178,7 +196,9 @@ class PublicPageTests(TestCase):
         self.assertEqual(response.context["cities"], ["Barcelona", "Madrid"])
         self.assertEqual(response.context["cuisines"], ["BBQ", "Spanish"])
         coque = next(r for r in response.context["restaurants_data"] if r["name"] == "Coque")
-        self.assertEqual(coque["overall"], 4.33)
+        self.assertEqual(coque["overall"], 4.6)
+        self.assertEqual(coque["value"], 3.5)
+        self.assertEqual(coque["quality"], 5.0)
         self.assertEqual(sorted(coque["cuisines"]), ["BBQ", "Spanish"])
         self.assertEqual(coque["price"], "€€€€")
         self.assertEqual(coque["priceLevel"], 4)

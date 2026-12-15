@@ -45,11 +45,13 @@
     <legend>Ratings</legend>
     <label class="checkbox">{{ form.tried }} I've been here</label>
     <div class="ratings">
+      <div class="overall"><span class="rating-label">Overall</span>{{ form.overall_rating }}</div>
       <div><span class="rating-label">Quality</span>{{ form.quality_rating }}</div>
       <div><span class="rating-label">Value for money</span>{{ form.price_rating }}</div>
       <div><span class="rating-label">Service</span>{{ form.service_rating }}</div>
     </div>
-    <p class="small muted">The overall rating is the average of these three{% if restaurant.overall_rating %}, currently <strong>{{ restaurant.overall_rating }} ★</strong>{% endif %}.</p>
+    {% for field in form %}{% if field.name|slice:"-7:" == "_rating" and field.errors %}<p class="error small">{{ field.label }}: {{ field.errors|join:" " }}</p>{% endif %}{% endfor %}
+    <p class="small muted">Click the stars for half-star steps, or type an exact value from 0 to 5 such as 4.3. The overall rating is separate from the other three.</p>
   </fieldset>
 
   <fieldset>

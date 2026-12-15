@@ -23,10 +23,11 @@
     return node;
   }
 
-  function stars(value) {
-    if (value === null || value === undefined) return "–";
-    const full = Math.round(value);
-    return "★".repeat(full) + "☆".repeat(5 - full);
+  // Grey stars with a gold copy clipped to the rating, so 4.3 shows 4⅓ stars.
+  function starBar(value) {
+    const fill = el("span", { className: "star-bar-fill" });
+    fill.style.width = (Math.min(Math.max(value, 0), 5) / 5) * 100 + "%";
+    return el("span", { className: "star-bar", role: "img", "aria-label": value.toFixed(1) + " out of 5" }, [fill]);
   }
 
   function fold(text) {
@@ -122,7 +123,9 @@
     return el("div", { className: "popup" }, [
       el("strong", { text: r.name }),
       el("div", { className: "muted small", text: [r.cuisines.join(", "), r.price].filter(Boolean).join(" · ") }),
-      el("div", { className: "popup-rating", text: r.overall !== null ? stars(r.overall) + " " + r.overall.toFixed(1) : "To try" }),
+      r.overall !== null
+        ? el("div", { className: "popup-rating" }, [starBar(r.overall), " " + r.overall.toFixed(1)])
+        : el("div", { className: "popup-rating muted", text: r.tried ? "Not rated" : "To try" }),
       el("a", { href: "#r-" + r.id, className: "small", text: "Details" }),
       link ? el("span", { text: " · " }) : null,
       link ? el("a", { href: link, target: "_blank", rel: "noopener", className: "small", text: "Open in Google Maps" }) : null,
@@ -155,7 +158,9 @@
   function ratingRow(label, value) {
     return el("div", { className: "rating-row" }, [
       el("span", { text: label }),
-      el("span", { className: "stars-text", text: stars(value) }),
+      value === null
+        ? el("span", { className: "muted", text: "–" })
+        : el("span", { className: "rating-value" }, [starBar(value), el("span", { className: "num", text: value.toFixed(1) })]),
     ]);
   }
 
@@ -163,7 +168,7 @@
     const link = mapsLink(r);
     const meta = [r.cuisines.join(", "), r.price, r.city].filter(Boolean).join(" · ");
     const details = el("div", { className: "card-details" }, [
-      r.tried
+      [r.quality, r.value, r.service].some((v) => v !== null)
         ? el("div", { className: "rating-grid" }, [
             ratingRow("Quality", r.quality),
             ratingRow("Value for money", r.value),
@@ -185,7 +190,7 @@
         r.overall !== null
           ? el("div", { className: "score", title: "Overall rating" }, [
               el("span", { className: "score-number", text: r.overall.toFixed(1) }),
-              el("span", { className: "stars-text small", text: stars(r.overall) }),
+              starBar(r.overall),
             ])
           : el("span", { className: r.tried ? "badge badge-tried" : "badge", text: r.tried ? "Not rated" : "To try" }),
       ]),

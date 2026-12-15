@@ -57,14 +57,18 @@ legend { font-weight: 700; padding: 0; margin-bottom: .5rem; }
 .ratings { display: grid; gap: .5rem; margin: .5rem 0; }
 .ratings > div { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .rating-label { min-width: 9rem; font-weight: 500; }
-.stars { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; }
-.stars input { position: absolute; opacity: 0; pointer-events: none; }
-.stars label { font-size: 2rem; line-height: 1; margin: 0; padding: 0 .1rem; color: var(--star-off); cursor: pointer; font-weight: 400; }
-.stars input:checked ~ label:not(.stars-clear-label),
-.stars label:not(.stars-clear-label):hover,
-.stars label:not(.stars-clear-label):hover ~ label:not(.stars-clear-label) { color: var(--star); }
-.stars .stars-clear-label { font-size: .8rem; color: var(--muted); text-decoration: underline; margin-left: .75rem; order: -1; }
-.stars input:focus-visible + label { outline: 2px solid var(--accent); border-radius: 4px; }
+.ratings .overall { padding-bottom: .4rem; margin-bottom: .2rem; border-bottom: 1px dashed var(--border); }
+.ratings .overall .rating-label { font-weight: 700; }
+/* Star bar: grey stars with a gold copy on top, clipped to the rating's width,
+   so 4.3 shows four full stars and a third of the fifth. */
+.star-bar { position: relative; display: inline-block; line-height: 1; color: var(--star-off); white-space: nowrap; }
+.star-bar::before { content: "★★★★★"; }
+.star-bar-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--star); white-space: nowrap; }
+.star-bar-fill::before { content: "★★★★★"; }
+.star-input { display: flex; align-items: center; gap: .75rem; }
+.star-picker { font-size: 2rem; cursor: pointer; user-select: none; touch-action: none; }
+.star-input input[type=number] { width: 5rem; margin: 0; }
+.star-clear { font-size: .8rem; color: var(--muted); text-decoration: underline; }
 
 table.list { width: 100%; border-collapse: collapse; background: var(--card); }
 table.list th, table.list td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -116,7 +120,10 @@ button.small { padding: .4rem .7rem; font-size: .875rem; }
 .card-details p { margin: .4rem 0; }
 .notes { white-space: pre-line; }
 .rating-grid { display: grid; gap: .1rem; font-size: .9rem; }
-.rating-row { display: flex; justify-content: space-between; max-width: 260px; }
+.rating-row { display: flex; justify-content: space-between; align-items: center; max-width: 280px; }
+.rating-row .rating-value { display: inline-flex; align-items: center; gap: .4rem; }
+.rating-row .num { font-variant-numeric: tabular-nums; min-width: 1.8rem; text-align: right; }
+.score .star-bar, .popup-rating .star-bar { font-size: .9rem; }
 .badge-tried { background: #e7e5e4; color: var(--muted); }
 .empty { padding: 1rem; text-align: center; }
 

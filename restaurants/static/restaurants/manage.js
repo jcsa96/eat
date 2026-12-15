@@ -67,12 +67,45 @@
     sync();
   }
 
-  // Rating a place means you've been there.
+  // Star pickers: click (or drag) for half-star steps; the number box takes exact values like 4.3.
   const tried = document.getElementById("id_tried");
-  if (tried) {
-    document.querySelectorAll(".stars input:not(.stars-clear)").forEach(function (star) {
-      star.addEventListener("change", function () { tried.checked = true; });
+  for (const box of document.querySelectorAll(".star-input")) {
+    const input = box.querySelector("input[type=number]");
+    const bar = box.querySelector(".star-bar");
+    const fill = box.querySelector(".star-bar-fill");
+    const show = (value) => {
+      const v = Math.min(Math.max(Number(value) || 0, 0), 5);
+      fill.style.width = (v / 5) * 100 + "%";
+    };
+    const valueAt = (event) => {
+      const rect = bar.getBoundingClientRect();
+      const ratio = (event.clientX - rect.left) / rect.width;
+      return Math.min(Math.max(Math.ceil(ratio * 10) / 2, 0.5), 5);
+    };
+    const set = (value) => {
+      input.value = value === "" ? "" : Number(value).toFixed(1);
+      show(input.value);
+      if (value !== "" && tried) tried.checked = true;
+    };
+    let dragging = false;
+    const picker = box.querySelector(".star-picker");
+    picker.addEventListener("pointerdown", (event) => {
+      dragging = true;
+      picker.setPointerCapture(event.pointerId);
+      set(valueAt(event));
     });
+    picker.addEventListener("pointermove", (event) => {
+      if (dragging) set(valueAt(event));
+      else if (event.pointerType === "mouse") show(valueAt(event));
+    });
+    picker.addEventListener("pointerup", () => { dragging = false; });
+    picker.addEventListener("pointerleave", () => { if (!dragging) show(input.value); });
+    box.querySelector(".star-clear").addEventListener("click", () => set(""));
+    input.addEventListener("input", () => {
+      show(input.value);
+      if (input.value !== "" && tried) tried.checked = true;
+    });
+    show(input.value);
   }
 
   // Bulk import: look up each link in turn.
