@@ -97,6 +97,10 @@
   const map = L.map("map", { scrollWheelZoom: true }).setView(MADRID, 12);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
+    // OpenStreetMap refuses tile requests without a Referer, and Django's default
+    // Referrer-Policy (same-origin) sends none to other sites. Send just our
+    // site's address (no path) for the tiles, and keep the strict policy elsewhere.
+    referrerPolicy: "strict-origin-when-cross-origin",
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
   const markerLayer = L.featureGroup().addTo(map);
