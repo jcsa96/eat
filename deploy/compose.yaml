@@ -1,0 +1,14 @@
+# Runs the Eat app on the VPS. Copy this folder to /opt/eat and follow
+# docs/DEPLOY.md. The image is built by GitHub Actions on every push to main.
+name: eat
+
+services:
+  web:
+    image: ghcr.io/jcsa96/eat:latest
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data
+    # Only reachable from the server itself; Nginx forwards public traffic here.
+    ports:
+      - "127.0.0.1:8010:8000"

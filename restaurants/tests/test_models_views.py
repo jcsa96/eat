@@ -176,3 +176,9 @@ class PublicPageTests(TestCase):
         self.assertFalse(to_try["tried"])
         # Notes are escaped inside the JSON block, never rendered as HTML.
         self.assertNotContains(response, "<b>Book ahead</b>")
+
+
+class HealthCheckTests(TestCase):
+    def test_healthz(self):
+        response = self.client.get("/healthz/")
+        self.assertEqual(response.content, b"ok")

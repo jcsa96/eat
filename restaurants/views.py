@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -14,6 +14,12 @@ staff_required = user_passes_test(lambda user: user.is_active and user.is_staff)
 # --------------------------------------------------------------------------
 # Public
 # --------------------------------------------------------------------------
+
+
+def healthz(request):
+    """Used by Docker to check the app is up. Touches the database too."""
+    Restaurant.objects.exists()
+    return HttpResponse("ok", content_type="text/plain")
 
 
 def _public_data(restaurant):

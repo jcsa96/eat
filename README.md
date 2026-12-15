@@ -71,7 +71,15 @@ Run the tests with `DJANGO_DEBUG=1 python manage.py test`.
 | `LOOKUP_USER_AGENT` | Sent to Google and OpenStreetMap | `eat-restaurant-guide/1.0` |
 | `LOOKUP_LANGUAGE` | Language for city names from OpenStreetMap | `es` |
 
+## Deployment (step 3)
+
+Every push to `main` runs the tests on GitHub Actions and, if they pass,
+publishes a Docker image to `ghcr.io/jcsa96/eat` (for Intel/AMD and ARM
+servers). The server runs that image with Docker Compose behind Nginx.
+
+Follow [docs/DEPLOY.md](docs/DEPLOY.md) for the one-time server setup. The
+files it uses are in [`deploy/`](deploy/).
+
 ## Still to come
 
-3. Docker deployment on the VPS behind Nginx.
-4. Automatic updates from GitHub.
+4. Automatic updates from GitHub and nightly backups.
