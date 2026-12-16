@@ -35,10 +35,8 @@ class AboutPageTests(TestCase):
 
     def test_about_page_shows_scale(self):
         page = self.client.get(reverse("about"))
-        self.assertContains(page, "Don't go.")
-        self.assertContains(page, "Great places where it's hard to miss.")
-        for step in range(6):
-            self.assertContains(page, f">{step}</span>")
+        self.assertContains(page, "restaurants/rating-scale.svg")
+        self.assertContains(page, "0 to 3: don't go.")
         self.assertNotContains(page, "Send recommendation")
 
     def test_recommend_page_signs_with_invite_name(self):

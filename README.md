@@ -37,7 +37,8 @@ The home page shows every restaurant as a list next to a map
 `/about/` (linked as **About** in the top bar) has two parts:
 
 - **About the rating**: what quality, value for money and service mean, that
-  they're judged against the price level, and a 0 to 5 thermometer showing what
+  they're judged against the price level, and a 0 to 5 scale (an image, `rating-scale.svg`, drawn by
+  `scripts/make_rating_scale.py`) showing what
   an overall score means (0–3 don't go, 3–4 interesting, 4–5 great).
 - **About me**: placeholder text for now, in
   `restaurants/templates/restaurants/about.html`.
