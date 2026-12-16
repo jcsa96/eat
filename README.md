@@ -32,6 +32,24 @@ The home page shows every restaurant as a list next to a map
   Maps. Map pins show the overall rating, or "?" for places still to try.
 - On phones the filters fold away and you switch between List and Map.
 
+### About and Recommend pages
+
+`/about/` (linked as **About** in the top bar) has two parts:
+
+- **About the rating**: what quality, value for money and service mean, that
+  they're judged against the price level, and a 0 to 5 thermometer showing what
+  an overall score means (0–3 don't go, 3–4 interesting, 4–5 great).
+- **About me**: placeholder text for now, in
+  `restaurants/templates/restaurants/about.html`.
+
+`/recommend/` (linked as **Recommend**) lets friends suggest a place: they
+paste a Google Maps link and say why they like it. The suggestion waits under
+**Manage → Suggestions** (the menu shows how many are waiting). Approving it
+adds the place to the "to try" list as if you'd added it: the link gives the
+name and location, their comment becomes the notes, and their invite name goes
+under "recommended by". Places already on the list, or already suggested, are
+refused; each invite can have up to 10 suggestions waiting.
+
 ### Owner area (step 1)
 
 - **Restaurants** with name, cuisine, price range, address, city, map

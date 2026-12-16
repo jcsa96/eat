@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}About · Eat{% endblock %}
+{% block main_class %}about-main{% endblock %}
+{% block content %}
+<section id="rating" class="about-section">
+  <h1>About the rating</h1>
+  <p>Every rating on this site is completely subjective. It is also, objectively, the best restaurant rating system ever devised. Both things are true at once, and we don't need to talk about it further.</p>
+  <p>Each place gets an overall score, plus three scores for quality, value for money and service. All three are measured against the price level: a €€€€ tasting menu and a € kebab are not held to the same bar. A 5 in quality for the kebab means it's as good as a kebab gets, not that it beats the tasting menu.</p>
+  <p><strong>Quality</strong> is how good the ingredients are and how it all tastes. <strong>Value for money</strong> is how pricey it is for what lands on the plate. <strong>Service</strong> is how well the staff looked after us, plus the atmosphere in general.</p>
+  <p>Here's how to read the overall score:</p>
+
+  <div class="scale" role="list" aria-label="What the overall rating means, from 0 to 5">
+    <div class="scale-band band-great" role="listitem">
+      <div class="scale-bar"><span class="tick tick-top">5</span></div>
+      <div class="scale-text"><strong>4 – 5</strong><span>Great places where it's hard to miss.</span></div>
+    </div>
+    <div class="scale-band band-ok" role="listitem">
+      <div class="scale-bar"><span class="tick">4</span></div>
+      <div class="scale-text"><strong>3 – 4</strong><span>Interesting if you like the particular food type, but I probably won't be coming back.</span></div>
+    </div>
+    <div class="scale-band band-bad" role="listitem">
+      <div class="scale-bar"><span class="tick">3</span><span class="tick tick-2">2</span><span class="tick tick-1">1</span><span class="tick tick-bottom">0</span></div>
+      <div class="scale-text"><strong>0 – 3</strong><span>Don't go.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="me" class="about-section">
+  <h2>About me</h2>
+  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+  <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+  <p>Curabitur pretium tincidunt lacus. Nulla gravida orci a odio, et tempus feugiat. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris. Integer in mauris eu nibh euismod gravida.</p>
+</section>
+{% endblock %}

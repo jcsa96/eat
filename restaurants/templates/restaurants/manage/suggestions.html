@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Suggestions · Eat{% endblock %}
+{% block content %}
+<h1>Suggestions</h1>
+<p class="muted">Restaurants your friends recommended on the About page. Approving one adds it to your "To try" list, with their comment as the notes and their name under "recommended by".</p>
+
+<table class="list">
+  <thead><tr><th>Place</th><th>Why they like it</th><th>From</th><th></th></tr></thead>
+  <tbody>
+  {% for r in pending %}
+    <tr>
+      <td>
+        <strong>{{ r.name|default:"Couldn't read the link" }}</strong>
+        {% if r.address or r.city %}<div class="small muted">{{ r.address|default:r.city }}</div>{% endif %}
+        <div class="small"><a href="{{ r.google_maps_url }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a></div>
+      </td>
+      <td>{{ r.comment|linebreaksbr }}</td>
+      <td>{{ r.recommended_by }}<div class="small muted">{{ r.created_at|timesince }} ago</div></td>
+      <td><div class="invite-actions">
+        <form method="post" action="{% url 'manage:suggestion_action' r.pk 'approve' %}">{% csrf_token %}<button class="small primary">Approve</button></form>
+        <form method="post" action="{% url 'manage:suggestion_action' r.pk 'reject' %}">{% csrf_token %}<button class="small danger-outline">Decline</button></form>
+      </div></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4" class="muted">No suggestions waiting.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if decided %}
+<h2 class="small muted section-title">Recently decided</h2>
+<ul class="plain">
+  {% for r in decided %}
+    <li>
+      {% if r.restaurant %}<a href="{% url 'manage:rate' r.restaurant.pk %}">{{ r.restaurant.name }}</a>{% else %}{{ r.name|default:r.google_maps_url }}{% endif %}
+      <span class="small muted">from {{ r.recommended_by }}</span>
+      <span class="badge{% if r.status == 'approved' %} badge-ok{% else %} badge-tried{% endif %}">{{ r.get_status_display }}</span>
+    </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

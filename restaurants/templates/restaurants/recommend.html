@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Recommend a restaurant · Eat{% endblock %}
+{% block main_class %}about-main{% endblock %}
+{% block content %}
+<section class="about-section">
+  <h1>Recommend a restaurant</h1>
+  {% if sent %}
+    <p class="notice">Thanks! I'll have a look, and once I approve it, it shows up on the "To try" list with your name on it.</p>
+  {% endif %}
+  <p>Know a place I should try? Paste its Google Maps link and tell me why you like it.</p>
+  <form method="post" class="card recommend-form" action="{% url 'recommend' %}">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <label>{{ form.google_maps_url.label }} {{ form.google_maps_url }} {{ form.google_maps_url.errors }}</label>
+    <label>{{ form.comment.label }} {{ form.comment }} {{ form.comment.errors }}</label>
+    <div class="row-between">
+      <span class="small muted">Recommended by <strong>{{ recommender }}</strong></span>
+      <button class="primary">Send recommendation</button>
+    </div>
+  </form>
+  {% if mine %}
+    <h2 class="small muted section-title">Your recommendations</h2>
+    <ul class="plain my-recs">
+      {% for r in mine %}
+        <li><span>{{ r.name|default:"A place" }}{% if r.city %}, {{ r.city }}{% endif %}</span>
+          <span class="badge{% if r.status == 'approved' %} badge-ok{% elif r.status == 'rejected' %} badge-tried{% endif %}">{{ r.get_status_display }}</span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+{% endblock %}

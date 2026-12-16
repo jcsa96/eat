@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Cuisine, Invite, InviteDevice, Restaurant
+from .models import Cuisine, Invite, InviteDevice, Recommendation, Restaurant
 
 
 @admin.register(Cuisine)
@@ -43,3 +43,11 @@ class InviteAdmin(admin.ModelAdmin):
     list_display = ["name", "device_count", "max_devices", "expires_at", "revoked", "last_used_at"]
     readonly_fields = ["token", "last_used_at", "created_at"]
     inlines = [InviteDeviceInline]
+
+
+@admin.register(Recommendation)
+class RecommendationAdmin(admin.ModelAdmin):
+    list_display = ["__str__", "recommended_by", "status", "created_at"]
+    list_filter = ["status"]
+    search_fields = ["name", "city", "comment", "recommended_by"]
+    raw_id_fields = ["invite", "restaurant"]

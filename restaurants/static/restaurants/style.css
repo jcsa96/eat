@@ -190,3 +190,50 @@ tr.inactive td { opacity: .6; }
   .results-list { overflow: visible; border-right: 0; border-top: 1px solid var(--border); }
   .result-card { padding: .85rem 1rem; }
 }
+
+/* ---- About page ---- */
+.about-main { max-width: 720px; }
+.about-section { padding: 1.25rem 0 1.75rem; border-bottom: 1px solid var(--border); scroll-margin-top: 1rem; }
+.about-section:last-child { border-bottom: 0; }
+.about-section h1, .about-section h2 { margin-top: 0; }
+.about-section h2 { font-size: 1.35rem; }
+.about-section h3 { margin: 1.25rem 0 .25rem; text-transform: uppercase; letter-spacing: .04em; }
+.topbar .count { display: inline-block; min-width: 1.3em; padding: 0 .35em; border-radius: 99px; background: var(--accent); color: #fff; font-size: .75rem; text-align: center; line-height: 1.4; }
+.notice { padding: .6rem .8rem; border-radius: 8px; background: #ecfdf5; color: #166534; }
+.recommend-form { margin-top: .75rem; }
+.recommend-form .errorlist.nonfield { margin-bottom: .75rem; }
+.my-recs li { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+.section-title { margin-top: 2rem; text-transform: uppercase; letter-spacing: .04em; }
+
+/* The rating scale: a vertical thermometer from 0 (bottom) to 5 (top), each band
+   as tall as the part of the scale it covers, with its meaning beside it. */
+.scale { --unit: 5.5rem; display: grid; margin: 1.75rem 0 .5rem; padding-bottom: 1.4rem; }
+.scale-band { display: grid; grid-template-columns: 4.5rem 1fr; gap: 1rem; }
+.band-great { min-height: calc(var(--unit) * 1); }
+.band-ok { min-height: calc(var(--unit) * 1); }
+.band-bad { min-height: calc(var(--unit) * 3); }
+.scale-bar { position: relative; width: 1.1rem; margin-left: 2.2rem; border-top: 2px solid var(--bg); }
+.band-great .scale-bar { background: var(--ok); border-radius: 99px 99px 0 0; border-top: 0; }
+.band-ok .scale-bar { background: var(--star); }
+.band-bad .scale-bar { background: var(--danger); }
+/* The thermometer's bulb */
+.band-bad .scale-bar::after { content: ""; position: absolute; left: 50%; bottom: -1.1rem; width: 2rem; height: 2rem; transform: translateX(-50%); border-radius: 50%; background: var(--danger); }
+.tick { position: absolute; right: calc(100% + .55rem); top: 0; transform: translateY(-50%); font-size: .8rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tick::after { content: ""; position: absolute; left: calc(100% + .15rem); top: 50%; width: .3rem; border-top: 1px solid var(--line); }
+.tick-top { top: 0; }
+.tick-2 { top: 33.333%; }
+.tick-1 { top: 66.667%; }
+.tick-bottom { top: auto; bottom: 0; transform: translateY(50%); }
+.scale-text { display: flex; flex-direction: column; justify-content: center; padding: .4rem 0; }
+.scale-text strong { font-variant-numeric: tabular-nums; }
+.band-great .scale-text strong { color: var(--ok); }
+.band-ok .scale-text strong { color: #b45309; }
+.band-bad .scale-text strong { color: var(--danger); }
+.topbar nav a { white-space: nowrap; }
+.topbar nav a[aria-current=page] { color: var(--accent); font-weight: 600; }
+@media (max-width: 640px) {
+  .topbar nav { flex-wrap: wrap; gap: .3rem .9rem; justify-content: flex-end; }
+  .scale { --unit: 6rem; }
+  .scale-text { font-size: .9rem; line-height: 1.4; }
+  .scale-band { grid-template-columns: 4rem 1fr; gap: .75rem; }
+}
