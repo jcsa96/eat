@@ -16,6 +16,13 @@ build previews; those visits never count as devices.) Each link works on a
 limited number of devices (3 by default) and can expire. The Invites page lists
 each device with its browser and IP address; removing a device, or cancelling
 the whole link, locks it out straight away. Everyone else sees a "this site is private" page.
+
+Each invite also has a short access code (like `GG8N-T2FW`, without look-alike
+characters such as 0/O or 1/I). Typing it in the box on the "this site is
+private" page does the same as pressing the link's button: it uses one of the
+invite's devices and keeps that device in for a year. The code follows the link
+in everything (device limit, expiry, cancelling). Ten wrong codes from one IP
+address block further tries for 15 minutes.
 Search engines are asked not to index anything (`robots.txt`, `X-Robots-Tag`).
 
 ### Browsing page (step 2)

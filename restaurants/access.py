@@ -8,11 +8,16 @@ letting it expire or removing the device locks it out straight away.
 
 The button matters: WhatsApp and other apps open links themselves to build
 a preview, and those visits must not use up the invite's devices.
+
+Each invite also has a short access code (ABCD-EFGH). Typing it on the
+landing page does exactly what pressing the link's button does. Wrong codes
+are counted per IP address so nobody can guess their way in.
 """
 
 import ipaddress
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -22,6 +27,8 @@ DEVICE_SESSION_KEY = "invite_device_id"
 LEGACY_SESSION_KEY = "invite_id"  # sessions created before devices were recorded
 INVITE_SESSION_AGE = timedelta(days=365)
 TOUCH_EVERY = timedelta(hours=1)
+CODE_TRIES = 10  # wrong codes allowed from one IP address...
+CODE_TRIES_WINDOW = timedelta(minutes=15)  # ...in this long
 
 # Paths that never need an invite. The owner area has its own login.
 OPEN_PREFIXES = ("/i/", "/accounts/", "/admin/", "/manage/", "/static/", "/healthz/", "/robots.txt")
@@ -85,8 +92,26 @@ def current_device(request):
     return None
 
 
-def private_page(request, reason="", status=403):
-    return render(request, "restaurants/private.html", {"reason": reason}, status=status)
+def _tries_key(request):
+    return f"code-tries:{client_ip(request) or 'unknown'}"
+
+
+def too_many_code_tries(request):
+    return cache.get(_tries_key(request), 0) >= CODE_TRIES
+
+
+def count_wrong_code(request):
+    key = _tries_key(request)
+    if cache.add(key, 1, int(CODE_TRIES_WINDOW.total_seconds())):
+        return
+    try:
+        cache.incr(key)
+    except ValueError:  # expired in between
+        cache.set(key, 1, int(CODE_TRIES_WINDOW.total_seconds()))
+
+
+def private_page(request, reason="", status=403, code=""):
+    return render(request, "restaurants/private.html", {"reason": reason, "code": code}, status=status)
 
 
 class PrivateSiteMiddleware:

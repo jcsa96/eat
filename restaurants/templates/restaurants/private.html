@@ -9,8 +9,28 @@
   {% elif reason == "full" %}
     <p>This invite link has already been opened on as many devices as it allows. Ask the person who sent it to you for a new link.</p>
   {% else %}
-    <p>You need a personal invite link to see it. If someone sent you one, open it on this device.</p>
+    <p>Open your personal invite link on this device, or type your access code below.</p>
   {% endif %}
+
+  <form method="post" action="{% url 'enter_code' %}" class="code-form">
+    {% csrf_token %}
+    <label for="access-code">Access code</label>
+    <div class="code-row">
+      <input type="text" id="access-code" name="code" value="{{ code }}" placeholder="ABCD-EFGH"
+             autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required>
+      <button class="primary">Enter</button>
+    </div>
+    {% if reason == "code-wrong" %}
+      <p class="error">That code doesn't match any invite. Check it and try again.</p>
+    {% elif reason == "code-expired" %}
+      <p class="error">That code has expired or was cancelled. Ask the person who sent it to you for a new one.</p>
+    {% elif reason == "code-full" %}
+      <p class="error">That code has already been used on as many devices as it allows. Ask the person who sent it to you for a new one.</p>
+    {% elif reason == "code-wait" %}
+      <p class="error">Too many wrong codes. Wait a few minutes and try again.</p>
+    {% endif %}
+  </form>
+  <p class="small muted">You only need to do this once: you'll stay signed in on this device.</p>
   <p class="small muted">Own this site? <a href="{% url 'login' %}">Log in</a>.</p>
 </section>
 {% endblock %}

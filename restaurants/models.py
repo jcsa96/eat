@@ -100,11 +100,27 @@ def _new_invite_token():
     return secrets.token_urlsafe(16)
 
 
+# Access codes are typed by hand, so leave out letters and digits that look alike (0/O, 1/I/L).
+CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+CODE_LENGTH = 8
+
+
+def _new_invite_code():
+    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
+
+
+def normalize_code(value):
+    """What someone typed, as stored: upper case, without spaces or dashes."""
+    return "".join(ch for ch in (value or "").upper() if ch.isalnum())
+
+
 class Invite(models.Model):
     """A personal link that unlocks the site on a friend's devices."""
 
     name = models.CharField("who it's for", max_length=100)
     token = models.CharField(max_length=40, unique=True, default=_new_invite_token, editable=False)
+    # The same invite as a short code to type on the landing page, for when the link is lost.
+    code = models.CharField(max_length=CODE_LENGTH, unique=True, default=_new_invite_code, editable=False)
     max_devices = models.PositiveSmallIntegerField(
         default=3, validators=[MinValueValidator(1), MaxValueValidator(20)],
         help_text="How many phones or computers can open the site with this link.",
@@ -122,6 +138,12 @@ class Invite(models.Model):
 
     def get_absolute_url(self):
         return reverse("invite", args=[self.token])
+
+    @property
+    def display_code(self):
+        """The code as people read it: ABCD-EFGH."""
+        half = len(self.code) // 2
+        return f"{self.code[:half]}-{self.code[half:]}"
 
     @property
     def is_expired(self):

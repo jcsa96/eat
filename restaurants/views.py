@@ -9,7 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from . import access, maps
 from .forms import ImportForm, InviteForm, RecommendationForm, RestaurantForm
-from .models import Cuisine, Invite, InviteDevice, Recommendation, Restaurant
+from .models import Cuisine, Invite, InviteDevice, Recommendation, Restaurant, normalize_code
 
 staff_required = user_passes_test(access.is_owner)
 
@@ -47,6 +47,28 @@ def invite(request, token):
         access.register_device(request, invite)
         return redirect("home")
     return render(request, "restaurants/invite.html")
+
+
+@require_POST
+def enter_code(request):
+    """The access-code box on the landing page: the same as opening the invite link."""
+    typed = request.POST.get("code", "").strip()[:40]
+    if access.too_many_code_tries(request):
+        return access.private_page(request, "code-wait", status=429, code=typed)
+    code = normalize_code(typed)
+    invite = Invite.objects.filter(code=code).first() if code else None
+    if invite is None:
+        access.count_wrong_code(request)
+        return access.private_page(request, "code-wrong", code=typed)
+    if not invite.is_active:
+        return access.private_page(request, "code-expired", code=typed)
+    device = access.current_device(request)
+    if device is not None and device.invite_id == invite.pk:
+        return redirect("home")
+    if not invite.has_free_device:
+        return access.private_page(request, "code-full", code=typed)
+    access.register_device(request, invite)
+    return redirect("home")
 
 
 def _public_data(restaurant):
@@ -289,7 +311,7 @@ def manage_invites(request):
     form = InviteForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         invite = form.save()
-        messages.success(request, f"Invite for {invite.name} created. Copy the link below and send it to them.")
+        messages.success(request, f"Invite for {invite.name} created. Copy the link or the access code below and send it to them.")
         return redirect(f"{request.path}#invite-{invite.pk}")
     invites = [
         {"invite": i, "url": request.build_absolute_uri(i.get_absolute_url())}
@@ -305,11 +327,11 @@ def manage_invite_action(request, pk, action):
     if action == "cancel":
         invite.revoked = True
         invite.save(update_fields=["revoked"])
-        messages.success(request, f"{invite.name}'s link no longer works, on any device.")
+        messages.success(request, f"{invite.name}'s link and code no longer work, on any device.")
     elif action == "restore":
         invite.revoked = False
         invite.save(update_fields=["revoked"])
-        messages.success(request, f"{invite.name}'s link works again.")
+        messages.success(request, f"{invite.name}'s link and code work again.")
     elif action == "delete":
         invite.delete()
         messages.success(request, f"Deleted {invite.name}'s invite.")
