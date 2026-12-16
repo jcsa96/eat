@@ -6,7 +6,9 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from .models import Cuisine, Invite, Restaurant
+from . import maps
+from .models import Cuisine, Invite, Recommendation, Restaurant
+
 
 class StarRatingWidget(forms.NumberInput):
     """A number box (0-5, one decimal) with a clickable half-star picker next to it."""
@@ -128,3 +130,22 @@ class InviteForm(forms.ModelForm):
         days = self.cleaned_data.get("expires_in")
         self.instance.expires_at = timezone.now() + timedelta(days=int(days)) if days else None
         return super().save(commit=commit)
+
+
+class RecommendationForm(forms.ModelForm):
+    class Meta:
+        model = Recommendation
+        fields = ["google_maps_url", "comment"]
+        labels = {"google_maps_url": "Google Maps link", "comment": "Why do you like it?"}
+        widgets = {
+            "google_maps_url": forms.URLInput(attrs={"placeholder": "https://maps.app.goo.gl/…"}),
+            "comment": forms.Textarea(
+                attrs={"rows": 3, "maxlength": 1000, "placeholder": "The croquetas. Trust me on the croquetas."}
+            ),
+        }
+
+    def clean_google_maps_url(self):
+        url = self.cleaned_data["google_maps_url"].strip()
+        if not maps.is_maps_link(url):
+            raise forms.ValidationError("Paste a Google Maps link: open the place in Google Maps and tap Share.")
+        return url

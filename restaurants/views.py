@@ -1,14 +1,15 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
 from django.db.models import Count
+from django.utils import timezone
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
 from . import access, maps
-from .forms import ImportForm, InviteForm, RestaurantForm
-from .models import Cuisine, Invite, InviteDevice, Restaurant
+from .forms import ImportForm, InviteForm, RecommendationForm, RestaurantForm
+from .models import Cuisine, Invite, InviteDevice, Recommendation, Restaurant
 
 staff_required = user_passes_test(access.is_owner)
 
@@ -90,6 +91,64 @@ def home(request):
             "price_choices": Restaurant.PriceRange.choices,
             "count": len(data),
         },
+    )
+
+
+MAX_PENDING_PER_INVITE = 10
+
+
+def _find_existing(url, name="", city=""):
+    """A restaurant already on the list with this link, or this name in this city."""
+    existing = Restaurant.objects.filter(google_maps_url=url).first()
+    if existing is None and name:
+        existing = Restaurant.objects.filter(name__iexact=name, city__iexact=city).first()
+    return existing
+
+
+def about(request):
+    """How the ratings work, a bit about me, and a form to recommend a place."""
+    device = access.current_device(request)
+    invite = device.invite if device else None
+    if invite:
+        recommender = invite.name
+    else:  # the owner, trying it out
+        recommender = request.user.get_short_name() or request.user.get_username()
+    mine = Recommendation.objects.filter(invite=invite)[:5] if invite else []
+
+    form = RecommendationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        url = form.cleaned_data["google_maps_url"]
+        if invite and invite.recommendations.filter(status=Recommendation.Status.PENDING).count() >= MAX_PENDING_PER_INVITE:
+            form.add_error(None, "You have plenty of suggestions waiting already. Give me a chance to try them first!")
+        elif Recommendation.objects.filter(google_maps_url=url, status=Recommendation.Status.PENDING).exists():
+            form.add_error("google_maps_url", "Someone already suggested this place. It's waiting for my approval.")
+        elif (existing := _find_existing(url)) is not None:
+            form.add_error("google_maps_url", f"{existing.name} is already on the list.")
+        else:
+            rec = form.save(commit=False)
+            rec.invite = invite
+            rec.recommended_by = recommender[:100]
+            # Best effort: read the place now so I can see what it is when approving.
+            try:
+                info = maps.lookup_place(url)
+            except maps.MapsLookupError:
+                info = None
+            if info is not None:
+                existing = _find_existing(url, info.name, info.city)
+                if existing is not None:
+                    form.add_error("google_maps_url", f"{existing.name} is already on the list.")
+                    info = None
+                else:
+                    rec.name, rec.address, rec.city = info.name[:200], info.address[:300], info.city[:100]
+                    rec.latitude, rec.longitude = info.latitude, info.longitude
+            if not form.errors:
+                rec.save()
+                return redirect(f"{reverse('about')}?sent=1#recommend")
+
+    return render(
+        request,
+        "restaurants/about.html",
+        {"form": form, "recommender": recommender, "mine": mine, "sent": request.GET.get("sent") == "1"},
     )
 
 
@@ -259,3 +318,70 @@ def manage_device_remove(request, pk):
     device.delete()
     messages.success(request, f"Removed {device.browser} from {device.invite.name}'s devices.")
     return redirect(f"{reverse('manage:invites')}#invite-{device.invite_id}")
+
+
+# --------------------------------------------------------------------------
+# Recommendations from friends (owner only)
+# --------------------------------------------------------------------------
+
+
+@staff_required
+def manage_suggestions(request):
+    pending = Recommendation.objects.filter(status=Recommendation.Status.PENDING).select_related("invite")
+    decided = (
+        Recommendation.objects.exclude(status=Recommendation.Status.PENDING)
+        .select_related("restaurant")
+        .order_by("-decided_at")[:20]
+    )
+    return render(request, "restaurants/manage/suggestions.html", {"pending": pending, "decided": decided})
+
+
+def _restaurant_from(rec):
+    """Add the recommended place to the "to try" list, as if I had added it myself."""
+    if not rec.name:
+        try:
+            info = maps.lookup_place(rec.google_maps_url)
+        except maps.MapsLookupError:
+            info = None
+        if info is not None:
+            rec.name, rec.address, rec.city = info.name[:200], info.address[:300], info.city[:100]
+            rec.latitude, rec.longitude = info.latitude, info.longitude
+    existing = _find_existing(rec.google_maps_url, rec.name, rec.city)
+    if existing is not None:
+        return existing, False
+    restaurant = Restaurant.objects.create(
+        name=rec.name or "Unnamed place",
+        address=rec.address,
+        city=rec.city,
+        latitude=rec.latitude,
+        longitude=rec.longitude,
+        google_maps_url=rec.google_maps_url,
+        notes=rec.comment,
+        recommended_by=rec.recommended_by,
+        tried=False,
+    )
+    return restaurant, True
+
+
+@staff_required
+@require_POST
+def manage_suggestion_action(request, pk, action):
+    rec = get_object_or_404(Recommendation, pk=pk, status=Recommendation.Status.PENDING)
+    rec.decided_at = timezone.now()
+    if action == "approve":
+        restaurant, created = _restaurant_from(rec)
+        rec.restaurant = restaurant
+        rec.status = Recommendation.Status.APPROVED
+        rec.save()
+        if not created:
+            messages.warning(request, f"{restaurant.name} was already on your list, so nothing new was added.")
+        elif not rec.name:
+            messages.warning(request, "Added, but the link couldn't be read. Please fill in the details.")
+            return redirect("manage:rate", restaurant.pk)
+        else:
+            messages.success(request, f"Added {restaurant.name} to your to-try list.")
+    elif action == "reject":
+        rec.status = Recommendation.Status.REJECTED
+        rec.save()
+        messages.success(request, f"Declined {rec.name or 'the suggestion'} from {rec.recommended_by}.")
+    return redirect("manage:suggestions")

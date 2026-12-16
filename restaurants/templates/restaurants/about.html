@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}About · Eat{% endblock %}
+{% block main_class %}about-main{% endblock %}
+{% block content %}
+<nav class="about-toc" aria-label="On this page">
+  <a href="#rating">About the rating</a>
+  <a href="#me">About me</a>
+  <a href="#recommend">Recommend a restaurant</a>
+</nav>
+
+<section id="rating" class="about-section">
+  <h1>About the rating</h1>
+  <p>Every rating on this site is completely subjective. It is also, objectively, the best restaurant rating system ever devised. Both things are true at once, and we don't need to talk about it further.</p>
+  <p>Each place gets an overall score, plus three scores for quality, value for money and service. All three are measured against the price level: a €€€€ tasting menu and a € kebab are not held to the same bar. A 5 in quality for the kebab means it's as good as a kebab gets, not that it beats the tasting menu.</p>
+  <p><strong>Quality</strong> is how good the ingredients are and how it all tastes. <strong>Value for money</strong> is how pricey it is for what lands on the plate. <strong>Service</strong> is how well the staff looked after us, plus the atmosphere in general.</p>
+  <p>Here's how to read the overall score:</p>
+
+  <div class="scale" role="list" aria-label="What the overall rating means">
+    <div class="scale-band band-great" role="listitem">
+      <div class="scale-bar"><span class="tick tick-top">5</span></div>
+      <div class="scale-text"><strong>4 – 5</strong><span>Great places where it's hard to miss.</span></div>
+    </div>
+    <div class="scale-band band-ok" role="listitem">
+      <div class="scale-bar"><span class="tick">4</span></div>
+      <div class="scale-text"><strong>3 – 4</strong><span>Interesting if you like the particular food type, but I probably won't be coming back.</span></div>
+    </div>
+    <div class="scale-band band-bad" role="listitem">
+      <div class="scale-bar"><span class="tick">3</span><span class="tick tick-bottom">0</span></div>
+      <div class="scale-text"><strong>0 – 3</strong><span>Don't go.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="me" class="about-section">
+  <h2>About me</h2>
+  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+  <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+  <p>Curabitur pretium tincidunt lacus. Nulla gravida orci a odio, et tempus feugiat. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris. Integer in mauris eu nibh euismod gravida.</p>
+</section>
+
+<section id="recommend" class="about-section">
+  <h2>Recommend a restaurant</h2>
+  {% if sent %}
+    <p class="notice">Thanks! I'll have a look, and once I approve it, it shows up on the "To try" list with your name on it.</p>
+  {% endif %}
+  <p>Know a place I should try? Paste its Google Maps link and tell me why you like it. Once I approve it, it joins the "To try" list.</p>
+  <form method="post" class="card recommend-form" action="{% url 'about' %}#recommend">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <label>{{ form.google_maps_url.label }} {{ form.google_maps_url }} {{ form.google_maps_url.errors }}</label>
+    <label>{{ form.comment.label }} {{ form.comment }} {{ form.comment.errors }}</label>
+    <div class="row-between">
+      <span class="small muted">Recommended by <strong>{{ recommender }}</strong></span>
+      <button class="primary">Send recommendation</button>
+    </div>
+  </form>
+  {% if mine %}
+    <h3 class="small muted">Your recommendations</h3>
+    <ul class="plain my-recs">
+      {% for r in mine %}
+        <li><span>{{ r.name|default:"A place" }}{% if r.city %}, {{ r.city }}{% endif %}</span>
+          <span class="badge{% if r.status == 'approved' %} badge-ok{% elif r.status == 'rejected' %} badge-tried{% endif %}">{{ r.get_status_display }}</span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+{% endblock %}

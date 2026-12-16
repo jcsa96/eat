@@ -203,3 +203,40 @@ def describe_user_agent(ua):
     else:
         browser = ""
     return " · ".join(part for part in (device, browser) if part) or "Unknown device"
+
+
+class Recommendation(models.Model):
+    """A restaurant a friend suggests from the About page. It joins the "to try"
+    list only once the owner approves it."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for approval"
+        APPROVED = "approved", "Added"
+        REJECTED = "rejected", "Declined"
+
+    google_maps_url = models.URLField("Google Maps URL", max_length=1000)
+    comment = models.TextField("why they like it", max_length=1000)
+    recommended_by = models.CharField(max_length=100)
+    invite = models.ForeignKey(
+        Invite, on_delete=models.SET_NULL, null=True, blank=True, related_name="recommendations"
+    )
+
+    # Read from the link when it's sent, so the owner sees what the place is.
+    name = models.CharField(max_length=200, blank=True)
+    address = models.CharField(max_length=300, blank=True)
+    city = models.CharField(max_length=100, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    restaurant = models.ForeignKey(
+        Restaurant, on_delete=models.SET_NULL, null=True, blank=True, related_name="recommendations"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name or self.google_maps_url} (from {self.recommended_by})"

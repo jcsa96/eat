@@ -16,10 +16,12 @@
     <a class="brand" href="{% url 'home' %}" aria-label="Eat, home"><img src="{% static 'restaurants/brand/logo.svg' %}" alt="" width="28" height="28"><span>eat</span></a>
     {% block topbar_middle %}{% endblock %}
     <nav>
+      {% block about_link %}{% if request.path != "/about/" %}<a href="{% url 'about' %}">About</a>{% endif %}{% endblock %}
       {% if user.is_staff %}
         <a href="{% url 'manage:list' %}">Manage</a>
         <a href="{% url 'manage:add' %}">Add</a>
         <a href="{% url 'manage:import' %}">Import</a>
+        <a href="{% url 'manage:suggestions' %}">Suggestions{% if pending_suggestions %} <span class="count">{{ pending_suggestions }}</span>{% endif %}</a>
         <a href="{% url 'manage:invites' %}">Invites</a>
         <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="link">Log out</button></form>
       {% endif %}
