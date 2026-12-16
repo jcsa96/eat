@@ -106,7 +106,12 @@ def _find_existing(url, name="", city=""):
 
 
 def about(request):
-    """How the ratings work, a bit about me, and a form to recommend a place."""
+    """How the ratings work, and a bit about me."""
+    return render(request, "restaurants/about.html")
+
+
+def recommend(request):
+    """Friends suggest a place; it joins the to-try list once the owner approves it."""
     device = access.current_device(request)
     invite = device.invite if device else None
     if invite:
@@ -143,11 +148,11 @@ def about(request):
                     rec.latitude, rec.longitude = info.latitude, info.longitude
             if not form.errors:
                 rec.save()
-                return redirect(f"{reverse('about')}?sent=1#recommend")
+                return redirect(f"{reverse('recommend')}?sent=1")
 
     return render(
         request,
-        "restaurants/about.html",
+        "restaurants/recommend.html",
         {"form": form, "recommender": recommender, "mine": mine, "sent": request.GET.get("sent") == "1"},
     )
 

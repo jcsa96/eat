@@ -24,28 +24,34 @@ class AboutPageTests(TestCase):
         with mock.patch.object(maps, "lookup_place", return_value=place) as lookup:
             if isinstance(place, Exception):
                 lookup.side_effect = place
-            return self.client.post(reverse("about"), {"google_maps_url": url, "comment": comment})
+            return self.client.post(reverse("recommend"), {"google_maps_url": url, "comment": comment})
 
-    def test_about_page_is_private(self):
+    def test_pages_are_private(self):
         self.assertContains(self.client.get(reverse("about")), "About the rating")
-        self.client.logout()
+        self.assertContains(self.client.get(reverse("recommend")), "Send recommendation")
         self.client.cookies.clear()
         self.assertEqual(self.client.get(reverse("about")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("recommend")).status_code, 403)
 
-    def test_about_page_shows_scale_and_recommender(self):
+    def test_about_page_shows_scale(self):
         page = self.client.get(reverse("about"))
         self.assertContains(page, "Don't go.")
         self.assertContains(page, "Great places where it's hard to miss.")
-        self.assertContains(page, "Recommended by <strong>Ana</strong>", html=False)
+        for step in range(6):
+            self.assertContains(page, f">{step}</span>")
+        self.assertNotContains(page, "Send recommendation")
+
+    def test_recommend_page_signs_with_invite_name(self):
+        self.assertContains(self.client.get(reverse("recommend")), "Recommended by <strong>Ana</strong>")
 
     def test_recommendation_waits_for_approval(self):
         response = self.recommend()
-        self.assertRedirects(response, reverse("about") + "?sent=1#recommend", fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("recommend") + "?sent=1", fetch_redirect_response=False)
         rec = Recommendation.objects.get()
         self.assertEqual((rec.name, rec.city, rec.recommended_by, rec.invite), ("Casa Dani", "Madrid", "Ana", self.invite))
         self.assertEqual(rec.status, Recommendation.Status.PENDING)
         self.assertFalse(Restaurant.objects.exists())
-        self.assertContains(self.client.get(reverse("about")), "Waiting for approval")
+        self.assertContains(self.client.get(reverse("recommend")), "Waiting for approval")
 
     def test_only_google_maps_links(self):
         response = self.recommend(url="https://example.com/place")

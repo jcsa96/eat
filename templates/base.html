@@ -16,7 +16,11 @@
     <a class="brand" href="{% url 'home' %}" aria-label="Eat, home"><img src="{% static 'restaurants/brand/logo.svg' %}" alt="" width="28" height="28"><span>eat</span></a>
     {% block topbar_middle %}{% endblock %}
     <nav>
-      {% block about_link %}{% if request.path != "/about/" %}<a href="{% url 'about' %}">About</a>{% endif %}{% endblock %}
+      {% block public_links %}
+        {% url 'about' as about_url %}{% url 'recommend' as recommend_url %}
+        <a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>About</a>
+        <a href="{{ recommend_url }}"{% if request.path == recommend_url %} aria-current="page"{% endif %}>Recommend</a>
+      {% endblock %}
       {% if user.is_staff %}
         <a href="{% url 'manage:list' %}">Manage</a>
         <a href="{% url 'manage:add' %}">Add</a>
