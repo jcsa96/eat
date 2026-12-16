@@ -7,7 +7,7 @@
   {% if sent %}
     <p class="notice">Thanks! I'll have a look, and once I approve it, it shows up on the "To try" list with your name on it.</p>
   {% endif %}
-  <p>Know a place I should try? Paste its Google Maps link and tell me why you like it. Once I approve it, it joins the "To try" list.</p>
+  <p>Know a place I should try? Paste its Google Maps link and tell me why you like it.</p>
   <form method="post" class="card recommend-form" action="{% url 'recommend' %}">
     {% csrf_token %}
     {{ form.non_field_errors }}
