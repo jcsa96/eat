@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}About · Eat{% endblock %}
 {% block main_class %}about-main{% endblock %}
 {% block content %}
@@ -9,20 +10,8 @@
   <p><strong>Quality</strong> is how good the ingredients are and how it all tastes. <strong>Value for money</strong> is how pricey it is for what lands on the plate. <strong>Service</strong> is how well the staff looked after us, plus the atmosphere in general.</p>
   <p>Here's how to read the overall score:</p>
 
-  <div class="scale" role="list" aria-label="What the overall rating means, from 0 to 5">
-    <div class="scale-band band-great" role="listitem">
-      <div class="scale-bar"><span class="tick tick-top">5</span></div>
-      <div class="scale-text"><strong>4 – 5</strong><span>Great places where it's hard to miss.</span></div>
-    </div>
-    <div class="scale-band band-ok" role="listitem">
-      <div class="scale-bar"><span class="tick">4</span></div>
-      <div class="scale-text"><strong>3 – 4</strong><span>Interesting if you like the particular food type, but I probably won't be coming back.</span></div>
-    </div>
-    <div class="scale-band band-bad" role="listitem">
-      <div class="scale-bar"><span class="tick">3</span><span class="tick tick-2">2</span><span class="tick tick-1">1</span><span class="tick tick-bottom">0</span></div>
-      <div class="scale-text"><strong>0 – 3</strong><span>Don't go.</span></div>
-    </div>
-  </div>
+  <img class="rating-scale" src="{% static 'restaurants/rating-scale.svg' %}" width="400" height="524"
+       alt="A scale from 0 at the top to 5 at the bottom. 0 to 3: don't go. 3 to 4: interesting if you like the particular food type, but I probably won't be coming back. 4 to 5: great places where it's hard to miss.">
 </section>
 
 <section id="me" class="about-section">
