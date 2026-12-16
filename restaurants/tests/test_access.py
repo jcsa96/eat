@@ -1,12 +1,13 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from restaurants import access
-from restaurants.models import Invite, InviteDevice, Restaurant, describe_user_agent
+from restaurants.models import CODE_ALPHABET, Invite, InviteDevice, Restaurant, describe_user_agent
 
 
 class PrivateSiteTests(TestCase):
@@ -159,3 +160,87 @@ class DescribeUserAgentTests(TestCase):
         self.assertEqual(describe_user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"), "Mac · Chrome")
         self.assertEqual(describe_user_agent("Mozilla/5.0 (Windows NT 10.0) Gecko/20100101 Firefox/133.0"), "Windows · Firefox")
         self.assertEqual(describe_user_agent(""), "Unknown device")
+
+
+class AccessCodeTests(TestCase):
+    """Typing the invite's short code on the landing page works like opening its link."""
+
+    def setUp(self):
+        cache.clear()
+        Restaurant.objects.create(name="Casa Lucio", city="Madrid")
+        self.invite = Invite.objects.create(name="Ana", max_devices=2)
+
+    def enter(self, code, client=None, **headers):
+        return (client or self.client).post(reverse("enter_code"), {"code": code}, **headers)
+
+    def test_codes_are_short_and_easy_to_type(self):
+        code = self.invite.code
+        self.assertEqual(len(code), 8)
+        self.assertTrue(set(code) <= set(CODE_ALPHABET))
+        self.assertFalse(set(code) & set("0O1IL"))
+        self.assertEqual(self.invite.display_code, f"{code[:4]}-{code[4:]}")
+        self.assertNotEqual(Invite.objects.create(name="Bea").code, code)
+
+    def test_landing_page_has_code_box(self):
+        response = self.client.get("/")
+        self.assertContains(response, 'name="code"', status_code=403)
+        self.assertContains(response, reverse("enter_code"), status_code=403)
+
+    def test_code_unlocks_device_for_a_year(self):
+        response = self.enter(self.invite.display_code.lower(), HTTP_USER_AGENT="Mozilla/5.0 (iPhone) Safari/604.1")
+        self.assertRedirects(response, reverse("home"))
+        self.assertContains(self.client.get("/"), "Casa Lucio")
+        self.assertGreater(self.client.session.get_expiry_age(), 364 * 24 * 3600)
+        device = InviteDevice.objects.get()
+        self.assertEqual(device.invite, self.invite)
+
+        # Entering it again on the same device doesn't use up another slot.
+        self.assertRedirects(self.enter(self.invite.code), reverse("home"))
+        self.assertEqual(InviteDevice.objects.count(), 1)
+
+    def test_spaces_and_dashes_are_ignored(self):
+        code = self.invite.code
+        self.assertRedirects(self.enter(f" {code[:4]} {code[4:]} "), reverse("home"))
+
+    def test_code_and_link_share_the_device_limit(self):
+        Client().post(self.invite.get_absolute_url())
+        self.assertRedirects(self.enter(self.invite.code, Client()), reverse("home"))
+        response = self.enter(self.invite.code, Client())
+        self.assertContains(response, "as many devices as it allows", status_code=403)
+        self.assertEqual(InviteDevice.objects.count(), 2)
+
+    def test_cancelled_or_expired_code(self):
+        Invite.objects.filter(pk=self.invite.pk).update(revoked=True)
+        self.assertContains(self.enter(self.invite.code), "expired or was cancelled", status_code=403)
+        Invite.objects.filter(pk=self.invite.pk).update(revoked=False, expires_at=timezone.now() - timedelta(minutes=1))
+        self.assertContains(self.enter(self.invite.code), "expired or was cancelled", status_code=403)
+        self.assertFalse(InviteDevice.objects.exists())
+
+    def test_cancelling_locks_out_devices_let_in_by_code(self):
+        self.enter(self.invite.code)
+        self.assertEqual(self.client.get("/").status_code, 200)
+        Invite.objects.filter(pk=self.invite.pk).update(revoked=True)
+        self.assertEqual(self.client.get("/").status_code, 403)
+
+    def test_wrong_code(self):
+        response = self.enter("ZZZZ-ZZZZ")
+        self.assertContains(response, "doesn't match any invite", status_code=403)
+        self.assertContains(response, 'value="ZZZZ-ZZZZ"', status_code=403)
+        self.assertEqual(self.enter("").status_code, 403)
+
+    def test_guessing_is_slowed_down(self):
+        for _ in range(access.CODE_TRIES):
+            self.enter("ZZZZZZZZ", REMOTE_ADDR="198.51.100.4")
+        response = self.enter(self.invite.code, REMOTE_ADDR="198.51.100.4")
+        self.assertContains(response, "Too many wrong codes", status_code=429)
+        self.assertFalse(InviteDevice.objects.exists())
+        # Other people aren't affected.
+        self.assertRedirects(self.enter(self.invite.code, REMOTE_ADDR="198.51.100.5"), reverse("home"))
+
+    def test_only_post(self):
+        self.assertEqual(self.client.get(reverse("enter_code")).status_code, 405)
+
+    def test_owner_sees_codes(self):
+        get_user_model().objects.create_user("jc", password="pw", is_staff=True)
+        self.client.login(username="jc", password="pw")
+        self.assertContains(self.client.get(reverse("manage:invites")), self.invite.display_code)

@@ -3,7 +3,7 @@
 {% block title %}Invites · Eat{% endblock %}
 {% block content %}
 <h1>Invites</h1>
-<p class="muted">The site is private. Each friend gets their own link. Opening it and pressing "Open the list" unlocks the site on that device for a year. Link previews in WhatsApp and other apps don't count as devices. Cancel a link and it stops working everywhere straight away.</p>
+<p class="muted">The site is private. Each friend gets their own link. Opening it and pressing "Open the list" unlocks the site on that device for a year. Link previews in WhatsApp and other apps don't count as devices. Each invite also has a short access code they can type on the site's front page instead, handy for signing in again on a new phone. The code and the link share the same device limit and expiry, and cancelling the invite stops both straight away.</p>
 
 <form method="post" class="card invite-form">
   {% csrf_token %}
@@ -17,7 +17,7 @@
 </form>
 
 <table class="list invites">
-  <thead><tr><th>For</th><th>Link</th><th>Devices</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+  <thead><tr><th>For</th><th>Link</th><th>Code</th><th>Devices</th><th>Last used</th><th>Status</th><th></th></tr></thead>
   <tbody>
   {% for row in invites %}{% with i=row.invite %}
     <tr id="invite-{{ i.pk }}"{% if not i.is_active %} class="inactive"{% endif %}>
@@ -25,6 +25,12 @@
       <td>
         <div class="copy-row">
           <input type="text" readonly value="{{ row.url }}" class="invite-url" aria-label="Invite link for {{ i.name }}">
+          <button type="button" class="small copy-button">Copy</button>
+        </div>
+      </td>
+      <td>
+        <div class="copy-row">
+          <input type="text" readonly value="{{ i.display_code }}" class="invite-code" size="10" aria-label="Access code for {{ i.name }}">
           <button type="button" class="small copy-button">Copy</button>
         </div>
       </td>
@@ -57,12 +63,12 @@
           <form method="post" action="{% url 'manage:invite_action' i.pk 'restore' %}">{% csrf_token %}<button class="small">Restore</button></form>
           <form method="post" action="{% url 'manage:invite_action' i.pk 'delete' %}">{% csrf_token %}<button class="small danger-outline">Delete</button></form>
         {% else %}
-          <form method="post" action="{% url 'manage:invite_action' i.pk 'cancel' %}">{% csrf_token %}<button class="small danger-outline">Cancel link</button></form>
+          <form method="post" action="{% url 'manage:invite_action' i.pk 'cancel' %}">{% csrf_token %}<button class="small danger-outline">Cancel invite</button></form>
         {% endif %}
       </div></td>
     </tr>
   {% endwith %}{% empty %}
-    <tr><td colspan="6" class="muted">No invites yet. Until you create one, only you can see the site.</td></tr>
+    <tr><td colspan="7" class="muted">No invites yet. Until you create one, only you can see the site.</td></tr>
   {% endfor %}
   </tbody>
 </table>

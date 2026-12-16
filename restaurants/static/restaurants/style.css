@@ -146,8 +146,11 @@ main.explore-main .messages { margin: .75rem 1rem 0; }
 .invite-form { margin-bottom: 1rem; }
 .invite-form .grid { grid-template-columns: 2fr 1fr 1fr; }
 .copy-row { display: flex; gap: .4rem; align-items: center; }
-.copy-row input { margin: 0; font-size: .8rem; min-width: 14rem; }
+.copy-row input { margin: 0; font-size: .8rem; min-width: 8rem; }
+.copy-row input.invite-code { min-width: 0; width: 7rem; font-size: .9rem; }
 .invite-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.invite-actions button { white-space: nowrap; }
+.invites .badge { white-space: nowrap; }
 .invite-actions form { margin: 0; }
 tr.inactive td { opacity: .6; }
 .devices summary { cursor: pointer; color: var(--accent); white-space: nowrap; }
@@ -156,6 +159,13 @@ tr.inactive td { opacity: .6; }
 .devices li form { margin: 0; }
 .remove-device { color: var(--danger); font-size: .8rem; text-decoration: underline; }
 .private { text-align: center; }
+.code-form { margin: 1.25rem 0 .75rem; text-align: left; }
+.code-form label { display: block; font-weight: 600; margin-bottom: .3rem; }
+.code-row { display: flex; gap: .5rem; }
+.code-row input { margin: 0; flex: 1; font: 600 1.1rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
+.code-row input::placeholder { letter-spacing: .12em; font-weight: 400; }
+.code-form .error { margin: .5rem 0 0; font-size: .9rem; }
+.invite-code { font: 600 .95rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; white-space: nowrap; }
 
 /* Map pins: a pill with the score, dark when rated, white for places not rated yet,
    orange for the one open in the list. */

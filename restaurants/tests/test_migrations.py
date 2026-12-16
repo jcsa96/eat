@@ -54,3 +54,28 @@ class CuisineTagsMigrationTests(TransactionTestCase):
 
     def tearDown(self):
         self.migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
+
+class InviteCodeMigrationTests(TransactionTestCase):
+    """0007 gives every existing invite its own access code."""
+
+    def migrate(self, target):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(target)
+        return executor.loader.project_state(target).apps
+
+    def test_existing_invites_get_codes(self):
+        apps = self.migrate([("restaurants", "0006_recommendations")])
+        Invite = apps.get_model("restaurants", "Invite")
+        for name in ("Ana", "Bea", "Carlos"):
+            Invite.objects.create(name=name, token=f"token-{name}")
+
+        apps = self.migrate([("restaurants", "0007_invite_code")])
+        codes = list(apps.get_model("restaurants", "Invite").objects.values_list("code", flat=True))
+        self.assertEqual(len(codes), 3)
+        self.assertEqual(len(set(codes)), 3)
+        self.assertTrue(all(len(c) == 8 for c in codes))
+
+    def tearDown(self):
+        self.migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())

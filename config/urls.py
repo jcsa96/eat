@@ -9,6 +9,7 @@ urlpatterns = [
     path("recommend/", views.recommend, name="recommend"),
     path("healthz/", views.healthz, name="healthz"),
     path("robots.txt", views.robots_txt, name="robots"),
+    path("i/", views.enter_code, name="enter_code"),
     path("i/<str:token>/", views.invite, name="invite"),
     path("manage/", include("restaurants.urls")),
     path("accounts/", include("django.contrib.auth.urls")),
