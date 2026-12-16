@@ -11,6 +11,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="{% url 'home' %}">Eat</a>
+    {% block topbar_middle %}{% endblock %}
     <nav>
       {% if user.is_staff %}
         <a href="{% url 'manage:list' %}">Manage</a>

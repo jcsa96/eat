@@ -5,6 +5,10 @@
   const form = document.getElementById("filters");
   const list = document.getElementById("results");
   const count = document.getElementById("result-count");
+  const search = document.querySelector("input[name='q']");
+  const moreToggle = form.querySelector(".more-toggle");
+  const moreFilters = document.getElementById("more-filters");
+  const clearButton = form.querySelector(".clear-filters");
   const body = document.querySelector(".explore-body");
   const FILTERS = ["q", "city", "cuisine", "status", "price", "overall", "quality", "value", "service", "sort"];
   const MADRID = [40.4168, -3.7038];
@@ -88,9 +92,7 @@
       const field = form.elements[key];
       if (field && params.has(key)) field.value = params.get(key);
     }
-    if (["quality", "value", "service"].some((key) => params.get(key))) {
-      form.querySelector(".more-filters").open = true;
-    }
+    if (["quality", "value", "service"].some((key) => params.get(key))) showMore(true);
   }
 
   // ---------------------------------------------------------------- map
@@ -107,14 +109,15 @@
   const markerLayer = L.featureGroup().addTo(map);
   const markers = new Map();
 
+  // A small pill with the score, centred on the spot. The icon itself has no
+  // size; CSS centres the pill on it, so labels of any width line up.
   function markerIcon(r) {
-    const label = r.overall !== null ? r.overall.toFixed(1) : r.tried ? "✓" : "?";
+    const label = r.overall !== null ? r.overall.toFixed(1) : r.tried ? "Tried" : "To try";
     return L.divIcon({
-      className: "pin " + (r.tried ? "pin-tried" : "pin-to-try"),
-      html: "<span><b>" + label + "</b></span>",
-      iconSize: [36, 36],
-      iconAnchor: [18, 36],
-      popupAnchor: [0, -34],
+      className: "pin " + (r.overall !== null ? "pin-rated" : "pin-unrated"),
+      html: "<span>" + label + "</span>",
+      iconSize: [0, 0],
+      popupAnchor: [0, -14],
     });
   }
 
@@ -134,7 +137,9 @@
 
   for (const r of restaurants) {
     if (r.lat === null || r.lng === null) continue;
-    const marker = L.marker([r.lat, r.lng], { icon: markerIcon(r), title: r.name, riseOnHover: true });
+    const marker = L.marker([r.lat, r.lng], {
+      icon: markerIcon(r), title: r.name, riseOnHover: true, zIndexOffset: r.overall !== null ? 100 : 0,
+    });
     marker.bindPopup(() => popupContent(r));
     marker.on("click", () => highlight(r.id, { scroll: true }));
     markers.set(r.id, marker);
@@ -156,11 +161,12 @@
   // ---------------------------------------------------------------- list
 
   function ratingRow(label, value) {
+    const fill = el("span", { className: "bar-fill" });
+    if (value !== null) fill.style.width = (Math.min(Math.max(value, 0), 5) / 5) * 100 + "%";
     return el("div", { className: "rating-row" }, [
       el("span", { text: label }),
-      value === null
-        ? el("span", { className: "muted", text: "–" })
-        : el("span", { className: "rating-value" }, [starBar(value), el("span", { className: "num", text: value.toFixed(1) })]),
+      el("span", { className: "bar", "aria-hidden": "true" }, [fill]),
+      el("span", { className: "num" + (value === null ? " muted" : ""), text: value === null ? "–" : value.toFixed(1) }),
     ]);
   }
 
@@ -188,10 +194,7 @@
       el("div", { className: "card-head" }, [
         el("div", {}, [el("h2", { text: r.name }), el("div", { className: "muted small", text: meta })]),
         r.overall !== null
-          ? el("div", { className: "score", title: "Overall rating" }, [
-              el("span", { className: "score-number", text: r.overall.toFixed(1) }),
-              starBar(r.overall),
-            ])
+          ? el("span", { className: "score-number", title: "Overall rating", "aria-label": "Overall " + r.overall.toFixed(1) + " out of 5", text: r.overall.toFixed(1) })
           : el("span", { className: r.tried ? "badge badge-tried" : "badge", text: r.tried ? "Not rated" : "To try" }),
       ]),
       details,
@@ -230,6 +233,10 @@
     const item = document.getElementById("r-" + id);
     if (!item) return;
     item.classList.toggle("open", opts.open);
+    for (const [markerId, marker] of markers) {
+      const icon = marker.getElement();
+      if (icon) icon.classList.toggle("pin-active", opts.open && markerId === id);
+    }
     if (opts.scroll) item.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
@@ -248,22 +255,39 @@
       (onMap < visible.length ? " (" + (visible.length - onMap) + " without a map location)" : "");
     updateMap(visible);
     syncUrl(f);
-    updateFiltersToggle(f);
+    markActiveFilters(f);
   }
 
-  // Phone layout: filters fold away behind a button that shows how many are on.
-  const filtersToggle = form.querySelector(".filters-toggle");
-  filtersToggle.addEventListener("click", () => {
-    const collapsed = form.classList.toggle("collapsed");
-    filtersToggle.setAttribute("aria-expanded", String(!collapsed));
-  });
-  function updateFiltersToggle(f) {
-    const active = FILTERS.filter((key) => key !== "q" && key !== "sort" && f[key]).length;
-    filtersToggle.textContent = active ? "Filters (" + active + ")" : "Filters";
+  // A filter pill turns orange while it is set, and "Clear" shows once any is.
+  function markActiveFilters(f) {
+    for (const select of form.querySelectorAll(".chips-row select")) {
+      select.classList.toggle("on", Boolean(select.value));
+    }
+    clearButton.hidden = !FILTERS.some((key) => key !== "sort" && f[key]);
   }
+
+  function showMore(open) {
+    moreFilters.hidden = !open;
+    moreToggle.hidden = open;
+    moreToggle.setAttribute("aria-expanded", String(open));
+  }
+  moreToggle.addEventListener("click", () => {
+    showMore(true);
+    moreFilters.querySelector("select").focus();
+  });
+
+  // "/" jumps to the search box, as on many sites.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.closest("input, select, textarea, [contenteditable]")) return;
+    event.preventDefault();
+    search.focus();
+  });
 
   form.addEventListener("input", render);
   form.addEventListener("change", render);
+  // The search box sits in the top bar, outside the form, so listen to it directly.
+  search.addEventListener("input", render);
   form.addEventListener("submit", (event) => event.preventDefault());
   form.addEventListener("reset", () => setTimeout(render, 0));
 
