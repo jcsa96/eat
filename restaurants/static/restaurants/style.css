@@ -206,7 +206,7 @@ tr.inactive td { opacity: .6; }
 .section-title { margin-top: 2rem; text-transform: uppercase; letter-spacing: .04em; }
 
 /* The rating scale is an image: restaurants/static/restaurants/rating-scale.svg. */
-.rating-scale { display: block; width: 100%; max-width: 400px; height: auto; margin: 1.25rem 0 .5rem; }
+.rating-scale { display: block; width: 100%; max-width: 450px; height: auto; margin: 1.25rem 0 .5rem; }
 .topbar nav a { white-space: nowrap; }
 .topbar nav a[aria-current=page] { color: var(--accent); font-weight: 600; }
 @media (max-width: 640px) {
