@@ -2,48 +2,45 @@
 {% load static %}
 {% block title %}Eat · Restaurant recommendations{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
-{% block main_class %}wide{% endblock %}
+{% block main_class %}explore-main{% endblock %}
+{% block topbar_middle %}
+<label class="search">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input type="search" name="q" form="filters" placeholder="Search name, cuisine, address, notes…" aria-label="Search restaurants" autocomplete="off">
+  <kbd class="search-key" aria-hidden="true">/</kbd>
+</label>
+{% endblock %}
 {% block content %}
 <div class="explore">
-  <form id="filters" class="filters collapsed" autocomplete="off">
-    <label class="search">Search
-      <input type="search" name="q" placeholder="Name, address, notes…">
-    </label>
-    <button type="button" class="filters-toggle small" aria-expanded="false">Filters</button>
-    <label>City
-      <select name="city"><option value="">All cities</option>{% for c in cities %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
-    </label>
-    <label>Cuisine
-      <select name="cuisine"><option value="">All cuisines</option>{% for c in cuisines %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
-    </label>
-    <label>Status
-      <select name="status">
+  {# Each filter is a select styled as a pill: it reads as its label ("City") until a value is picked, then shows the value and turns orange. #}
+  <form id="filters" class="filters" autocomplete="off">
+    <div class="chips-row">
+      <select name="city" aria-label="City"><option value="">City</option>{% for c in cities %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+      <select name="cuisine" aria-label="Cuisine"><option value="">Cuisine</option>{% for c in cuisines %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+      <select name="price" aria-label="Price"><option value="">Price</option>{% for value, label in price_choices %}<option value="{{ value }}">Up to {{ label }}</option>{% endfor %}</select>
+      <select name="overall" aria-label="Minimum overall rating">{% include "restaurants/_min_stars_options.html" with label="Overall" %}</select>
+      <select name="status" aria-label="Status">
         <option value="">Tried and to try</option>
         <option value="tried">Tried</option>
         <option value="to-try">To try</option>
       </select>
-    </label>
-    <label>Price
-      <select name="price"><option value="">Any price</option>{% for value, label in price_choices %}<option value="{{ value }}">Up to {{ label }}</option>{% endfor %}</select>
-    </label>
-    <label>Overall
-      <select name="overall">{% include "restaurants/_min_stars_options.html" %}</select>
-    </label>
-    <details class="more-filters">
-      <summary>Quality, value and service</summary>
-      <label>Quality <select name="quality">{% include "restaurants/_min_stars_options.html" %}</select></label>
-      <label>Value for money <select name="value">{% include "restaurants/_min_stars_options.html" %}</select></label>
-      <label>Service <select name="service">{% include "restaurants/_min_stars_options.html" %}</select></label>
-    </details>
-    <div class="filter-actions">
-      <label class="sort">Sort
+      <button type="button" class="more-toggle" aria-expanded="false" aria-controls="more-filters">+ Quality, value, service</button>
+      <span id="more-filters" class="more-filters" hidden>
+        <select name="quality" aria-label="Minimum quality rating">{% include "restaurants/_min_stars_options.html" with label="Quality" %}</select>
+        <select name="value" aria-label="Minimum value for money rating">{% include "restaurants/_min_stars_options.html" with label="Value" %}</select>
+        <select name="service" aria-label="Minimum service rating">{% include "restaurants/_min_stars_options.html" with label="Service" %}</select>
+      </span>
+      <button type="reset" class="clear-filters" hidden>Clear</button>
+    </div>
+    <div class="results-meta">
+      <span id="result-count" aria-live="polite"></span>
+      <label class="sort">Sort:
         <select name="sort">
           <option value="rating">Best rated</option>
           <option value="name">Name</option>
           <option value="recent">Recently added</option>
         </select>
       </label>
-      <button type="reset" class="small">Clear filters</button>
     </div>
   </form>
 
@@ -53,10 +50,7 @@
   </div>
 
   <div class="explore-body" data-view="list">
-    <section class="results">
-      <p id="result-count" class="muted small" aria-live="polite"></p>
-      <ol id="results" class="results-list"></ol>
-    </section>
+    <ol id="results" class="results-list"></ol>
     <div id="map" aria-label="Map of restaurants"></div>
   </div>
 </div>
